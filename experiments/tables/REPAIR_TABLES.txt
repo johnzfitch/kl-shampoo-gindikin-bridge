@@ -1,0 +1,991 @@
+
+################################################################################
+## r1_thompson_certificate.py
+################################################################################
+
+========================================================================================================
+R1.1  The identity  d_T(S, W^-2) = ||log(WSW)||_op  holds for ARBITRARY SPD W
+========================================================================================================
+W is NOT built from S here -- it is an independent random SPD matrix, so
+[W,S] != 0.  The identity is a consequence of congruence invariance of d_T,
+not of any property of Newton-Schulz.
+
+ trial    ||[W,S]||_F      d_T(S,W^-2)    ||log(WSW)||_op       abs diff
+--------------------------------------------------------------------------
+     0     6.0731e-01   6.267915346771     6.267915346771      2.665e-15
+     1     6.7950e-01  12.174347689439    12.174347689440      1.416e-12
+     2     4.6688e-01  19.164682500099    19.164682499640      4.593e-10
+     3     4.7370e-01  12.373485943659    12.373485943657      1.888e-12
+     4     5.1969e-01  19.558667322343    19.558667322019      3.237e-10
+
+========================================================================================================
+R1.2  The forward bound is an INEQUALITY with constant 1/2, tight iff [W,S]=0
+========================================================================================================
+Old note: forward = (1/2) * backward, as an equality, always.  False.
+Truth: forward <= (1/2) * backward always; equality when W commutes with S.
+
+                              case       backward        forward        ratio   <= 1/2?
+----------------------------------------------------------------------------------------
+   random non-commuting W, trial 0       6.209380       3.087175     0.497179       yes
+   random non-commuting W, trial 1      21.484209      10.597296     0.493260       yes
+   random non-commuting W, trial 2      18.989411       9.329268     0.491288       yes
+   random non-commuting W, trial 3      17.330176       8.459284     0.488125       yes
+   random non-commuting W, trial 4       6.224870       3.091504     0.496638       yes
+   random non-commuting W, trial 5      21.340343      10.521531     0.493035       yes
+       W = f(S), commuting, pert=0       0.000000       0.000000     0.074758       yes
+   W = f(S), commuting, pert=0.001       0.001998       0.000999     0.500000       yes
+     W = f(S), commuting, pert=0.1       0.210093       0.105046     0.500000       yes
+
+========================================================================================================
+R1.3  The classical iteration is NOT a global 1/2-contraction
+========================================================================================================
+For classical NS, f(p) = p(3-p)^2/4 and dlog f/dlog p = 3(1-p)/(3-p).
+That is the per-step log-spectral gain.  It tends to 1 as p -> 0 and only
+falls to 1/2 once p >= 3/5.  A global constant-1/2 contraction is false.
+
+           p    dlogf/dlogp
+----------------------------
+       1e-06       0.999999
+       0.001       0.999333
+        0.01       0.993311
+         0.1       0.931034
+         0.3       0.777778
+         0.5       0.600000
+         0.6       0.500000
+         0.8       0.272727
+        0.95       0.073171
+           1       0.000000
+
+solve 3(1-p)/(3-p) = 1/2  ->  p = 3/5 = 0.6  (exact)
+check at p=0.6: 0.500000000000
+
+========================================================================================================
+R1.4  The cheap certified surrogate:  ||I-R||_op < 1  =>  ||log R||_op <= -log(1-delta)
+========================================================================================================
+and ||I-R||_op <= ||I-R||_F, so the Frobenius residual already certifies.
+
+   kappa    ||log R||_op   delta=||I-R||_op   -log(1-delta)    ||I-R||_F   -log(1-||I-R||_F)
+--------------------------------------------------------------------------------------------
+   1e+01    5.852759e-05       5.852588e-05    5.852759e-05 2.587606e-04        2.587941e-04
+   1e+02    5.888727e-05       5.888553e-05    5.888727e-05 2.717604e-04        2.717974e-04
+   1e+03    5.893956e-05       5.893783e-05    5.893956e-05 2.467623e-04        2.467927e-04
+   1e+04    5.893956e-05       5.893783e-05    5.893956e-05 2.569965e-04        2.570296e-04
+
+========================================================================================================
+R1.5  THE SHIPPED FP16 KERNEL: residual of the RETURNED W vs the internal P_9
+========================================================================================================
+d=256.  S built with spectrum logspace(1/kappa, 1).  All residuals in
+float64 from the FP32 outputs.  'exact' is the same 10 CANS steps in
+float64, i.e. the algorithmic floor with no rounding.
+
+   kappa  exact ||logP10||  FP16 ||log WSW||   FP16 pre-sym  ||I-R||_F/sqrt d   W SPD?  ratio to exact
+------------------------------------------------------------------------------------------------------
+   1e+00        3.3887e-05        2.3080e-02     2.3080e-02        2.3348e-02      yes           681.1
+   1e+01        5.8935e-05        1.8043e-02     1.8046e-02        4.1951e-03      yes           306.1
+   1e+02        5.8882e-05        2.1601e-02     2.1607e-02        5.5479e-03      yes           366.9
+   1e+03        5.8938e-05        2.9891e-02     2.9900e-02        7.4900e-03      yes           507.2
+   1e+04        5.8929e-05        1.3598e-01     1.3634e-01        2.3820e-02      yes          2307.5
+   1e+05        5.8936e-05        6.3211e-01     6.7426e-01        1.0309e-01      yes         10725.2
+   1e+06        5.8929e-05        2.9086e+00            inf        1.2132e+00      yes         49357.5
+
+Read: the FP16 kernel's actual backward error is 2-4 ORDERS OF MAGNITUDE
+above the exact-arithmetic CANS-10 floor of 5.89e-05.  Rounding, not the
+polynomial schedule, sets the accuracy of the shipped root.  The note's
+prediction of ~1e-3 in FP16 was optimistic by 1-2 orders at large kappa.
+
+Cost of the monitor: the kernel never forms P_10 = W S W.  Computing it
+is one extra d x d GEMM pair on the RETURNED W (2 GEMMs), plus a spectral
+bound.  Against 27 GEMMs that is ~7%, not free.
+
+========================================================================================================
+R1.6  Dimension and precision dependence of the FP16 residual
+========================================================================================================
+     d    kappa         exact          FP16      FP32 ref   FP16/exact
+----------------------------------------------------------------------
+    64    1e+02     5.893e-05     3.788e-02     5.955e-05        642.7
+    64    1e+04     5.893e-05     7.015e-02     1.569e-04       1190.2
+   128    1e+02     5.892e-05     3.692e-02     6.078e-05        626.5
+   128    1e+04     5.894e-05     1.076e-01     1.565e-04       1825.2
+   256    1e+02     5.888e-05     2.401e-02     5.964e-05        407.7
+   256    1e+04     5.893e-05     1.291e-01     1.343e-04       2190.6
+   512    1e+02     5.893e-05     2.148e-02     6.806e-05        364.4
+   512    1e+04     5.893e-05     4.762e-02     2.889e-04        808.0
+  1024    1e+02     5.894e-05     2.081e-02     7.911e-05        353.0
+  1024    1e+04     5.894e-05     6.554e-02     8.137e-04       1111.9
+
+################################################################################
+## r1b_fp16_decomposition.py
+################################################################################
+R:\kl-shampoo-gindikin-bridge\r1b_fp16_decomposition.py:136: RuntimeWarning: invalid value encountered in matmul
+  out[name] = logop(W @ S @ W)
+
+========================================================================================================
+R1b.1  How loose is the algebraic normalizer, and what does that cost?
+========================================================================================================
+L_kernel = 1.01 * min(Wolkowicz-Styan, Minc-Sainte-Marie);  L_tight = 1.01*lambda_max.
+Both runs are float64 -- no rounding at all.  The only difference is L.
+
+     d    kappa  L_ker/L_tight  ||logP10|| tight  ||logP10|| kernel L  cost factor
+----------------------------------------------------------------------------------
+   256    1e+00          1.000        3.3887e-05           3.3887e-05         1.00
+   256    1e+02          3.465        5.8882e-05           5.8939e-05         1.00
+   256    1e+04          2.860        5.8929e-05           5.8940e-05         1.00
+   256    1e+06          2.442        5.8929e-05           1.6797e-02       285.04
+  1024    1e+00          1.000        3.3887e-05           3.3887e-05         1.00
+  1024    1e+02          6.639        5.8939e-05           5.8940e-05         1.00
+  1024    1e+04          5.428        5.8940e-05           5.8940e-05         1.00
+  1024    1e+06          4.632        5.8940e-05           1.3860e-01      2351.53
+
+Read: up to kappa = 1e4 the loose normalizer costs exactly nothing in exact
+arithmetic -- the schedule has reach to burn, which is T5.3's claim and it
+holds.  At kappa = 1e6 it stops holding: L_ker/L_tight of 2.4-4.6 pushes the
+effective condition number to 2e6-5e6 against a reach of 9.3e6, and the
+floor jumps by 2-3 orders.  The claim needs the range attached.
+
+========================================================================================================
+R1b.2  Rounding is the whole story: FP32 vs FP16 at the identical normalizer
+========================================================================================================
+Unscaled coupled iteration, FP32 state, GEMM inputs cast as shown.
+Kernel column is the shipped scaled_cans_coupled_ns (with its per-step scaling).
+
+     d    kappa      float64    GEMM fp32    GEMM fp16    GEMM bf16  shipped kernel
+-----------------------------------------------------------------------------------
+   256    1e+00    3.389e-05    3.397e-05    2.768e-04    5.614e-03       2.308e-02
+   256    1e+02    5.894e-05    6.093e-05    1.088e-02    8.833e-02       2.104e-02
+   256    1e+04    5.894e-05    1.398e-04    3.768e-01          inf       1.208e-01
+   256    1e+06    1.680e-02    1.646e-02          inf          inf       2.118e+00
+  1024    1e+00    3.389e-05    3.397e-05    2.768e-04    5.614e-03       2.308e-02
+  1024    1e+02    5.894e-05    7.535e-05    1.148e-02    1.057e-01       2.107e-02
+  1024    1e+04    5.894e-05    7.409e-04    3.681e-01          inf       6.555e-02
+  1024    1e+06    1.386e-01    1.519e-01          inf          inf       1.151e+00
+
+Read: FP32 GEMMs track the float64 floor.  FP16 costs 2-3 orders.  The
+shipped kernel's per-step magnitude scaling is what keeps FP16 from
+diverging outright -- it does not recover the floor.
+
+========================================================================================================
+R1b.3  E3 re-tested: does one extra classical (3/2,-1/2) step help in FP16?
+========================================================================================================
+Exact arithmetic: CANS-10 floor 5.89e-05 -> CANS-10+1 floor ~2.6e-09.
+In FP16 the rounding floor is ~2e-02, i.e. ~400x ABOVE the algorithmic
+floor the extra step is meant to remove.  Prediction: no gain, small loss
+(3 more GEMMs of rounding).  Measured:
+
+     d    kappa     exact 10     exact 11      fp16 10      fp16 11     change
+------------------------------------------------------------------------------
+   256    1e+00    3.389e-05    8.612e-10    2.768e-04    2.085e-04      0.75x
+   256    1e+02    5.891e-05    2.602e-09    9.321e-03    9.365e-03      1.00x
+   256    1e+04    5.886e-05    2.599e-09    3.633e-01    3.648e-01      1.00x
+  1024    1e+00    3.389e-05    8.612e-10    2.768e-04    2.085e-04      0.75x
+  1024    1e+02    5.894e-05    2.605e-09    1.206e-02    1.226e-02      1.02x
+  1024    1e+04    5.894e-05    2.605e-09    3.742e-01    3.749e-01      1.00x
+
+Same test in FP32 GEMMs, where the algorithmic floor IS the binding term:
+
+     d    kappa     exact 10     exact 11      fp32 10      fp32 11     change
+------------------------------------------------------------------------------
+   256    1e+00    3.389e-05    8.612e-10    3.397e-05    5.662e-15      0.00x
+   256    1e+02    5.891e-05    2.602e-09    5.990e-05    6.628e-06      0.11x
+   256    1e+04    5.886e-05    2.599e-09    1.325e-04    1.114e-04      0.84x
+  1024    1e+00    3.389e-05    8.612e-10    3.397e-05    9.104e-15      0.00x
+  1024    1e+02    5.894e-05    2.605e-09    7.650e-05    3.828e-05      0.50x
+  1024    1e+04    5.894e-05    2.605e-09    7.359e-04    7.090e-04      0.96x
+
+========================================================================================================
+R1b.4  The operating point: OKLS actually roots an EMA of a whitened gradient
+========================================================================================================
+Steady-state S_a from the two-sided OKLS EMA has kappa near 2, not 1e6.
+Residual of the shipped kernel there, at realistic block shapes:
+
+     m      n    beta2   kappa(S_a)        exact   fp16 kernel     ratio
+------------------------------------------------------------------------
+   256    256   0.9482       1.8956    5.893e-05     1.000e-01     1697x
+   256    256     0.99       1.3293    5.894e-05     1.229e-02      208x
+   512    128   0.9482       3.5768    5.894e-05     7.517e-03      128x
+  1024   1024   0.9482       1.9436    5.894e-05     9.279e-03      157x
+
+========================================================================================================
+R1b.5  Operating-point residual over seeds, and how far the Frobenius
+========================================================================================================
+       residual understates the worst direction.
+
+     m      n  seed  kappa(S_a)  ||log WSW||_op  ||I-R||_F/sqrt d  understatement
+---------------------------------------------------------------------------------
+   256    256     0      1.9133       1.001e-01         2.891e-02           3.46x
+   256    256     1      1.9489       9.802e-02         2.855e-02           3.43x
+   256    256     2      1.9318       1.043e-01         3.008e-02           3.47x
+   256    256     3      1.9327       1.080e-01         2.793e-02           3.87x
+   512    128     0      3.5847       7.573e-03         2.385e-03           3.17x
+   512    128     1      3.5903       8.001e-03         2.382e-03           3.36x
+   512    128     2      3.6581       8.191e-03         2.414e-03           3.39x
+   512    128     3      3.5387       7.288e-03         2.376e-03           3.07x
+
+backward error over 8 runs: median 5.310e-02, range [7.288e-03, 1.080e-01]
+Frobenius understatement factor: median 3.41x, range [3.07, 3.87]
+
+Read: the reported Frobenius residual is an average over directions and
+understates the worst direction by a factor of a few.  The Thompson number
+is the one an optimizer's stability actually depends on.
+
+################################################################################
+## r2_cans_repairs.py
+################################################################################
+
+========================================================================================================
+R2.1  Fixed points, and what step 0 actually does to the identity
+========================================================================================================
+P = I is fixed by step k iff f_k(1) = (a_k+b_k)^2 = 1, i.e. a_k+b_k = +-1.
+The positive inverse-root branch needs +1; the -1 branch is Q = -I and no
+published schedule sits on it.  Stating the condition as 'a+b = 1' is not an iff.
+
+  k                   a_k                   b_k       a_k+b_k    (a_k+b_k)^2     a_k+3b_k
+------------------------------------------------------------------------------------------
+  0     5.182503604966906    -5.178098480082684  0.0044051249   1.940513e-05   -10.351792
+  1     2.586120737395915    -0.647954200527164  1.9381665369   3.756490e+00     0.642258
+  2     2.567364126726186    -0.645496880439218  1.9218672463   3.693574e+00     0.630873
+  3     2.520560084348265    -0.639352808206704  1.8812072761   3.538941e+00     0.602502
+  4     2.410759275435182    -0.624868359871072  1.7858909156   3.189406e+00     0.536154
+  5     2.188334813009417    -0.595202207379891  1.5931326056   2.538071e+00     0.402728
+  6     1.859576087487361    -0.550449097272397  1.3091269902   1.713813e+00     0.208229
+  7     1.589020160467417    -0.512656980206672  1.0763631803   1.158558e+00     0.051049
+  8     1.505165398168499    -0.500737706875180  1.0044276913   1.008875e+00     0.002952
+  9     1.500000000000000    -0.500000000000000  1.0000000000   1.000000e+00     0.000000
+
+step 0:      f_0(1) = 1.940513e-05   -- the identity is crushed by ~5e4, not moved by 1.16-3.76
+steps 1-7:   f_k(1) in [1.1586, 3.7565]  <- this is the interval the note quoted
+step 8:      f_8(1) = 1.0088749870   (a+b-1 = 4.428e-03)
+step 9:      f_9(1) = 1.0000000000   (exact; classical (3/2,-1/2))
+
+Zero derivative at p=1 needs f'(1) = (a+b)(a+3b) = 0 separately.  Classical
+(3/2,-1/2) satisfies both a+b=1 and a+3b=0; step 8 satisfies both to ~4e-3.
+
+========================================================================================================
+R2.2  The composition self-corrects even though the stages do not
+========================================================================================================
+Judging a nonstationary stage by whether it individually fixes p=1 is like
+rejecting a Runge-Kutta stage for not individually solving the ODE.  The
+object designed is the composite F = f_9 o ... o f_0.  Its log-derivative
+over the actual normalized interval p0 in [1e-6, 1/1.01]:
+
+      4001-point grid: max |dlogF/dlogp| = 0.170388 at p = 9.900990e-01
+     40001-point grid: max |dlogF/dlogp| = 0.170388 at p = 9.900990e-01
+    400001-point grid: max |dlogF/dlogp| = 0.171710 at p = 9.900648e-01
+   2000001-point grid: max |dlogF/dlogp| = 0.172021 at p = 9.900785e-01
+
+Per-step log-derivatives at p=1, for contrast (the 'switched off' reading):
+  -2349.943  0.331  0.328  0.320  0.300  0.253  0.159  0.047  0.003  0.000
+
+So the composite contracts log-perturbations by ~6x over the design interval.
+'Self-correction is switched off for the first eight steps' does not describe it.
+
+========================================================================================================
+R2.3  Reach, done as reach and not as a slope at the origin
+========================================================================================================
+F'(0) = prod a_k^2 = 9317915.91881   [log10 = 6.9693188]
+This is the small-p amplification, i.e. the slope of the composite at the
+origin.  It is not a condition number the schedule 'reaches'.  At p0 = 1/F'(0):
+  p0 = 1/F'(0) = 1.073201e-07   ->   F(p0) = 0.635674
+  relative inverse-root error there = |sqrt(F)-1| = 0.2027   (20.3 %)
+
+The honest definition, at tolerance eps on the Thompson backward error:
+  kappa_max(eps) = sup { kappa : sup_{p in [1/(1.01 kappa), 1/1.01]} |log F(p)| <= 2 eps }
+
+  tolerance eps    kappa_max CANS-10   classic steps for same
+--------------------------------------------------------------
+          1e-02           2.5350e+06                       21
+          1e-03           1.7538e+06                       21
+          1e-04           1.4508e+06                       21
+          6e-05           1.4125e+06                       21
+          3e-05           1.3714e+06                       21
+          1e-05          unreachable (below the 5.89e-05 floor)
+
+Compare at EQUAL tolerance and EQUAL interval -- not by equating F'(0) with
+(9/4)^N.  Done that way, CANS-10 is worth 21 classical steps, which is what
+the post says.  The note's 19.789 came from equating slopes at the origin,
+and the post was right.
+
+========================================================================================================
+R2.4  The relative output error is |sqrt(p) - 1|
+========================================================================================================
+For commuting iterates P = W S W, so in an eigen-direction
+  w_computed / w_exact = sqrt(p),   hence relative error = |sqrt(p) - 1|.
+The note used |p^{-1/2} - 1|.  Numerically close near p = 1, wrong as written.
+
+             p     |sqrt(p)-1|    |p^-1/2 - 1|     |log p| / 2
+--------------------------------------------------------------
+     0.5000000    2.928932e-01    4.142136e-01    3.465736e-01
+     0.9000000    5.131670e-02    5.409255e-02    5.268026e-02
+     0.9900000    5.012563e-03    5.037815e-03    5.025168e-03
+     0.9999000    5.000125e-05    5.000375e-05    5.000250e-05
+     1.0000589    2.944957e-05    2.944870e-05    2.944913e-05
+     1.5000000    2.247449e-01    1.835034e-01    2.027326e-01
+     2.0000000    4.142136e-01    2.928932e-01    3.465736e-01
+
+CANS-10 exact-arithmetic floor over lambda/L in [1e-6, 1]:
+  max |log P|     = 5.893964e-05
+  max |sqrt(P)-1| = 2.946938e-05   <- corrected relative error
+CANS-10 + one classical step:
+  max |log P|     = 2.605308e-09
+  max |sqrt(P)-1| = 1.302654e-09
+
+========================================================================================================
+R2.5  The propagation law has two indices; the note's is the diagonal one
+========================================================================================================
+F(P) = P(aI+bP)^2 is a polynomial in P, so it does not rotate eigenvectors.
+Its Frechet derivative acts diagonally on the modes E_ij of that fixed basis:
+
+    DF_P[E]_ij = mu(p_i,p_j) E_ij,
+    mu(p_i,p_j) = a^2 + 2ab(p_i+p_j) + b^2(p_i^2 + p_i p_j + p_j^2).
+
+The Thompson-relevant object is P^{-1/2} E P^{-1/2}, whose (i,j) entry carries
+1/sqrt(p_i p_j).  So the RELATIVE (log-coordinate) gain of mode (i,j) is
+
+    Lambda_ij = mu(p_i,p_j) / [ (a + b p_i)(a + b p_j) ],
+
+and Lambda_ii = (a + 3 b p_i)/(a + b p_i) -- exactly the note's scalar law.
+The gain that governs a MATRIX perturbation is max over (i,j), not the diagonal.
+
+  closed-form mu vs numerical Frechet derivative: rel err 2.480e-10
+
+Reconciling T6.4.  That experiment injects E with ||E||_F = u ||P_k||_F -- an
+ABSOLUTE perturbation sized to the top of the spectrum.  Lambda is the gain for
+a RELATIVE one.  The two differ by exactly the internal conditioning of P_k,
+which is the T7 quantity.  So T6.4 was never a test of Lambda.
+
+There is one more subtlety, and the note missed it too.  T6.4 perturbs P only
+where it feeds Q -- the state Y_k, Z_k is left clean.  So at the injection step
+    P_{k+1} = Qt P Qt   with  Qt = aI + b(P+E),   NOT  F(P+E),
+giving the injection-step multiplier
+    nu_ij = b [ p_i(a + b p_i) + p_j(a + b p_j) ],
+after which the iteration resumes the true map, multiplier mu.  So
+    M_ij = nu_ij(step k) * prod_{j'=k+1..9} mu(a_j', b_j'; p_i^(j'), p_j^(j')),
+and delta P_10 = M o E entrywise in the (fixed) eigenbasis.  Measured:
+
+ inject at k   kappa(P_k)  scalar Lambda_k  linear pred /u   measured /u  pred/meas
+------------------------------------------------------------------------------------
+           0        1.882           0.1704          0.0251        0.7838      0.032
+           1         1036           0.0273          0.0636        1.3375      0.048
+           2          193           0.3504          0.0364        5.3977      0.007
+           3         4438           0.1194          0.0143       11.5225      0.001
+           4        667.8           0.0770          0.0108        5.0325      0.002
+           5        105.4           0.0285          0.0046        2.4386      0.002
+           6         17.6           0.0102          0.0027        1.1187      0.002
+           7        3.692           0.0041          0.0028        0.3335      0.008
+           8         1.36           0.0033          0.0149        0.0508      0.293
+           9        1.018           0.0134          1.9515        1.8796      1.038
+
+No column here predicts another, and that is the point.  T6.4 sets
+||E||_F = u ||P_k||_F, an ABSOLUTE size fixed by the TOP of P_k's spectrum.
+Measured against the BOTTOM -- which is where the Thompson error lives -- the
+same injection is a relative perturbation of size u * kappa(P_k):
+
+   k   kappa(P_k)   u*kappa(P_k)   T6.4 delta/u
+------------------------------------------------
+   0        1.882         0.0009         0.7838
+   1         1036         0.5059         1.3375
+   2          193         0.0942         5.3977
+   3         4438         2.1668        11.5225
+   4        667.8         0.3261         5.0325
+   5        105.4         0.0515         2.4386
+   6         17.6         0.0086         1.1187
+   7        3.692         0.0018         0.3335
+   8         1.36         0.0007         0.0508
+   9        1.018         0.0005         1.8796
+
+Both peak at k = 3, and at that step u*kappa(P_3) = 2.2 -- a 220 % perturbation
+of the smallest eigenvalue.  T6.4 therefore measures a large, NONLINEAR
+response, and it measures the change in a maximum rather than the norm of a
+perturbation.  It is not a propagation gain in any regime, and neither the
+scalar law nor the matrix law should be validated against it -- the note used
+it as confirmation of the scalar law and it is nothing of the kind.
+
+Two separate true statements, then, where the note had one overloaded one:
+  (i) the infinitesimal relative gain of a single commuting eigen-direction is
+      Lambda_k, and the matrix generalization is the two-index law above;
+ (ii) the internal conditioning kappa(P_k) is what converts an absolute
+      rounding into a relative one, and it is the T7 quantity.
+The honest end-to-end measurement is neither: it is running the actual kernel,
+which R1b does.
+
+Note also that T6.4 does not simulate FP16 GEMM rounding at all: it adds a
+random symmetric matrix of prescribed Frobenius norm to P.  Actual FP16 has
+quantized operands, structured multiplication error, cancellation, and separate
+errors in Y and Z.  R1b measures the real thing.
+
+========================================================================================================
+R2.6  The internal-conditioning plateau is a SAMPLED maximum, and k=0 counts
+========================================================================================================
+max_k kappa(P_k) as the grid refines -- the plateau moves:
+
+ input kappa        N=4001       N=40001      N=400001
+----------------------------------------------------------
+           2       4540.51       4540.55       4540.55
+           3         30471       30471.1       30471.1
+         100       30470.6       30471.1       30471.1
+       1e+04       30450.8         30471       30471.1
+       1e+05        100000        100000        100000
+       1e+06         1e+06         1e+06         1e+06
+
+And because k=0 is in the maximum, max_k kappa(P_k) >= kappa(P_0) = kappa(S)
+for BOTH schedules.  Head to head, including k=0:
+
+ input kappa     CANS max_k   classic max_k                      verdict
+------------------------------------------------------------------------
+         1.5         4540.5             1.5                   CANS worse
+           2         4540.5               2                   CANS worse
+           3          30471               3                   CANS worse
+          10          30471              10                   CANS worse
+         100          30471             100                   CANS worse
+       1e+03          30471            1000                   CANS worse
+       1e+04          30471           10000                   CANS worse
+       3e+04          30471           30000                   CANS worse
+       1e+05          1e+05           1e+05     tie (k=0 dominates both)
+       1e+06          1e+06           1e+06     tie (k=0 dominates both)
+
+So the correct statement is: the CANS schedule has an internal ceiling of
+~3.05e4 attained for input kappa roughly in [3, 1e4]; below that range it is
+still far worse-conditioned internally than classical; above 1e5 the input
+itself dominates and the two TIE.  'Strictly better above 3e4' is not right.
+
+========================================================================================================
+R2.7  The zero of the first CANS polynomial, and why the strict bound stays
+========================================================================================================
+f_0(p) = p(a_0 + b_0 p)^2 has a double zero at p = -a_0/b_0 = 1.000850723
+The normalizer targets the spectrum into (0, 1/1.01] = (0, 0.990099],
+leaving a margin of only 0.010752 in p before the annihilating zero.
+
+Effect of an UNDERestimated L (what a power-iteration estimate gives):
+
+ L / lambda_max      top p_0       f_0(top)    ||log P_10||       status
+--------------------------------------------------------------------------
+         1.0100     0.990099   3.068842e-03    5.893963e-05           ok
+         1.0000     1.000000   1.940513e-05    5.893963e-05           ok
+         0.9990     1.001001   6.061343e-07    1.661217e+00           ok
+         0.9950     1.005025   4.695764e-04    5.856521e+00           ok
+         0.9900     1.010101   2.317479e-03    6.906297e+00           ok
+         0.9800     1.020408   1.046498e-02    6.855541e+00           ok
+         0.9500     1.052632   7.567553e-02    1.054827e+00           ok
+
+Power iteration plus a Rayleigh quotient returns a LOWER estimate of lambda_max.
+Multiplying an observed ratio by 1.05 does not convert it into an upper bound;
+it is a heuristic margin.  The shipped kernel uses a strict algebraic bound,
+min(Wolkowicz-Styan, Minc-Sainte-Marie), before its 1.01 factor.  Given the
+zero at 1.000851, that safeguard should stay unless a certified enclosure
+(rigorous Lanczos, or residual-plus-gap) replaces it.
+
+################################################################################
+## r3_parity_sector.py
+################################################################################
+
+========================================================================================================
+R3.1  Only SYMMETRIC-factor Kronecker products are partial-transpose fixed
+========================================================================================================
+         A          B   A(x)B symmetric?    T1-parity  ||A(x)B - T1(A(x)B)||
+------------------------------------------------------------------------------
+       sym        sym               True    +1 (even)             0.0000e+00
+      skew       skew               True     -1 (odd)             6.2520e+01
+       sym       skew              False    +1 (even)             0.0000e+00
+      skew        sym              False     -1 (odd)             6.5849e+01
+
+So skew (x) skew IS a Kronecker product, IS symmetric, and lives entirely in
+the odd sector.  The correct claim is about symmetric factors -- which is all
+Shampoo/SOAP/K-FAC/OKLS ever build, so the obstruction stands; but the
+sentence 'every Kronecker product is T1-fixed' is false as written.
+
+========================================================================================================
+R3.2  The exact Frobenius theorem, and the limit of the quantitative claim
+========================================================================================================
+E = span(Sym_m (x) Sym_n) is a linear subspace and Pi_+ is the orthogonal
+projector onto it, so
+    inf_{K in E} ||Sigma - K||_F  =  ||Pi_- Sigma||_F,   attained at K = Pi_+ Sigma.
+
+  ||Sigma - Pi_+ Sigma||_F         = 94.2501456672
+  ||Sigma - argmin over E||_F      = 94.2501456672
+  ||Pi_+ Sigma - argmin over E||_F = 2.060e-14
+  <Pi_+ Sigma, Pi_- Sigma>_F       = -2.842e-14   (orthogonal)
+
+Scope, which the note did not attach: this is a FROBENIUS statement.  Under a
+general strict divergence, a nonzero odd part still rules out exact equality
+with any even model, but ||Pi_- Sigma||_F is not that divergence's gap.
+Requiring K > 0 or bounded Kronecker rank only shrinks the feasible set, so
+||Pi_- Sigma||_F remains a valid LOWER bound in those cases.
+
+========================================================================================================
+R3.3  The wedge formula carries a factor 1/2
+========================================================================================================
+  ||Pi_- Sigma - (1/2) sum (u^u')(x)(v^v')||_F = 1.3211e-14
+  ||Pi_- Sigma -       sum (u^u')(x)(v^v')||_F = 5.5910e+01
+  ||Pi_- Sigma||_F                             = 5.5910e+01
+
+The t3 script has the 1/2; the manuscript's displayed formula and its summary
+bullet did not.  With u ^ u' := u u'^T - u' u^T the correct statement is
+    Pi_-(g g^T) = (1/2) sum_{t<s} (u_t ^ u_s) (x) (v_t ^ v_s).
+
+========================================================================================================
+R3.4  i.i.d. and zero mean do NOT make the odd part vanish in expectation
+========================================================================================================
+Derivation.  G = sum_t u_t v_t^T with (u_t,v_t) i.i.d. across t.  Writing
+C = E[u v^T] and splitting the double sum into t = s and t != s,
+    2 (Pi_- Sigma)_{(ij),(kl)} = E[G_ij G_kl] - E[G_kj G_il]
+                               = B(B-1) (C_ij C_kl - C_kj C_il)  +  B * 0,
+because the same-token term E[u_i v_j u_k v_l] is symmetric under i <-> k.
+So the expected odd part is B(B-1) times the 2x2 minors of C, i.e. Lambda^2 C:
+
+    E[Pi_- Sigma] = 0   <=>   rank C <= 1   (or B = 1).
+
+Independent centered u and v give C = 0, which is the corner case the note
+quoted.  Dependence with rank C = 1 also kills it; rank C >= 2 turns it on.
+
+                           generator  rank C  ||Lambda^2 C||_F  odd frac N=1e4        N=1e5   ratio
+----------------------------------------------------------------------------------------------------
+        u,v independent and centered       0        0.0000e+00       7.981e-04    8.276e-05    9.64
+      u = 0.9 M v + noise, rank(M)=1       1        0.0000e+00       5.691e-05    1.048e-05    5.43
+      u = 0.9 M v + noise, rank(M)=2       2        1.6200e+00       7.304e-02    7.199e-02    1.01
+      u = 0.9 M v + noise, rank(M)=5       5        5.1229e+00       1.594e-01    1.593e-01    1.00
+
+Read the last column.  Where the theory says E[Pi_- Sigma] = 0, the measured
+odd energy falls by ~10x when N goes up 10x -- it is pure sampling noise, as
+a vanishing expectation should be.  Where rank C >= 2 it does not fall: it is
+a real population quantity.  Note the rank-1 DEPENDENT case behaves like the
+independent one, which is the part 'i.i.d. and zero mean' does not capture.
+
+========================================================================================================
+R3.5  Evenness survives sums, but NOT inversion
+========================================================================================================
+Partial transpose is not an algebra automorphism.  With A,B,C,D symmetric,
+K = I + t(A(x)B + C(x)D) is even, but K^{-1} has an odd part at order t^2:
+    Pi_- K^{-1} = (t^2/2) [A,C] (x) [B,D] + O(t^3).
+
+         t     ||Pi_- K||    ||Pi_- K^-1||   rel err vs t^2/2 pred      err/t
+------------------------------------------------------------------------------
+     1e-01      0.000e+00        9.174e-01               8.577e-01       8.58
+     1e-02      0.000e+00        3.932e-03               3.322e-01      33.22
+     1e-03      0.000e+00        2.785e-05               3.457e-02      34.57
+     1e-04      0.000e+00        2.704e-07               3.466e-03      34.66
+  (rel err / t is constant: the t^2/2 term is exact, the remainder is O(t^3).)
+
+Same for the inverse square root, which is what an optimizer actually applies:
+
+         t     ||Pi_- K||    ||Pi_- K^-1/2||   odd energy frac of K^-1/2
+------------------------------------------------------------------------
+     1e-01      0.000e+00          7.822e-02                   5.921e-04
+     1e-02      0.000e+00          1.379e-03                   2.024e-07
+     1e-03      0.000e+00          1.039e-05                   1.195e-11
+
+So the sharp statement is about the COVARIANCE MODEL: a single symmetric-factor
+Kronecker product, or any sum of them, is even, and cannot represent Pi_- Sigma.
+It does not follow that every nonlinear preconditioner built from such a sum is
+even.  Nothing in the OKLS ansatz uses a SUM, so the obstruction still binds
+there -- but the general claim needs the qualifier.
+
+========================================================================================================
+R3.6  The skew sandwich: what it is, how many terms, and when it stays SPD
+========================================================================================================
+(A (x) B) vec(N) = vec(A N B^T).  With A, B skew this is symmetric and odd.
+But it is NOT an infinitesimal rotation.  The infinitesimal O(m) x O(n) action
+on matrices is N -> A N + N B^T, i.e. A (x) I + I (x) B.  The sandwich N -> A N B^T
+is bilinear in the two generators -- a second-order cross term.
+
+  ||gen + gen^T||_F  (a generator is SKEW)      = 0.000e+00
+  ||sand - sand^T||_F (the sandwich is SYMMETRIC)= 0.000e+00
+  min/max eig of the sandwich                    = -16.103 / 16.103   (indefinite)
+
+How many terms a general odd tensor needs: the Kronecker rank of Pi_- Sigma
+in skew bases, at most min(C(m,2), C(n,2)).  Measured on the coupled generator:
+
+  even sector, top 8 rearrangement svals: 106.656  59.738  59.407  59.365  59.267  59.097  58.907  58.835
+  odd  sector, top 8 rearrangement svals:  46.343  46.201  46.124  45.876  45.819  45.642  45.612  45.577
+  max possible odd terms = min(C(m,2), C(n,2)) = min(28, 15) = 15
+  fraction of odd energy in the top 1 / 2 / 4 terms: 0.0692 / 0.1380 / 0.2745
+
+Positivity.  K_0 + eta H stays SPD iff eta * lambda_min(K_0^{-1/2} H K_0^{-1/2}) > -1.
+The operator-norm form || K_0^{-1/2} H K_0^{-1/2} ||_op < 1 is SUFFICIENT and
+two-sided; the sharp one-sided threshold uses the most negative eigenvalue.
+Either way it is a constraint E8 did not have:
+
+  || K0^-1/2 H K0^-1/2 ||_op            = 8.3011   -> sufficient eta < 0.1205
+  lambda_min(K0^-1/2 H K0^-1/2)         = -1.6989   -> sharp      eta < 0.5886
+
+    eta_s =   0.0602  ->  min eig(K0 + eta_s H) = +1.229357e+01   SPD
+    eta_s =   0.2943  ->  min eig(K0 + eta_s H) = +6.847485e+00   SPD
+    eta_s =   0.5827  ->  min eig(K0 + eta_s H) = +1.369497e-01   SPD
+    eta_s =   0.6004  ->  min eig(K0 + eta_s H) = -2.738994e-01   NOT SPD
+    eta_s =   0.8829  ->  min eig(K0 + eta_s H) = -6.847485e+00   NOT SPD
+
+========================================================================================================
+R3.7  One objective at a time: the 31% figure disentangled
+========================================================================================================
+The old number mixed three things: flip-flop factors fitted under the KL/
+matrix-normal objective, then rescaled for a Frobenius fit, then a Frobenius
+residual reported as a fraction of 'the KL-Kronecker gap'.  Below, each
+objective is solved and reported in its own units.
+
+               regime  Frob rank-1 gap  Frob even-sector  odd/Frob  logdet flipflop  Pi_+ SPD?  odd energy
+----------------------------------------------------------------------------------------------------------
+              iid B=8           7.9688            2.5697    0.3225           0.0624        yes     0.00084
+    coupled c=0.9 B=8       99362.3190        31019.7762    0.3122          38.0968         NO     0.28012
+   coupled c=0.99 B=8      145431.6222        45382.6483    0.3121          73.8799         NO     0.28442
+
+Three separate quantities, three separate meanings:
+
+  * odd/Frob = the odd sector's share of the best RANK-1 Frobenius Kronecker
+    gap.  This is ~0.31, and it is the number the note reported -- but it
+    reported it as a share of the KL gap, which it is not.  Worse, read the
+    column: it is also ~0.32 in the i.i.d. regime, where the odd sector holds
+    0.08 % of the covariance energy and the Kronecker fit is excellent.  The
+    ratio is nearly regime-independent, so it never carried the signal the
+    note read into it.  What does move -- by a factor of 330 across these
+    regimes -- is the odd ENERGY fraction in the last column.
+  * The KL (log-det) gap is in different units entirely (nats, not squared
+    Frobenius), so no share of it is computed here.  Computing one would need
+    the log-det-optimal model over the whole even cone, which is an unsolved
+    optimization -- another reason not to quote a share of it.
+  * Pi_+ Sigma, the Frobenius-optimal even approximant, is NOT positive
+    definite in the coupled regimes.  So even the Frobenius optimum over the
+    even sector is not a usable covariance model, and the exact-equality
+    obstruction is the robust statement, not the quantitative share.
+
+The unconditional statement, needing no objective at all, is the last column:
+the fraction of total covariance energy in the odd sector, which no
+symmetric-factor Kronecker model of any rank can represent, under any divergence.
+
+################################################################################
+## r4_ema_law.py
+################################################################################
+
+========================================================================================================
+R4.1  The EMA is generically full rank at every beta2 -- the floor is false
+========================================================================================================
+S_T = sum_t w_t A_t A_t^T = At At^T with At = [sqrt(w_1)A_1 | ... | sqrt(w_T)A_T],
+so rank S_T = min(m, nT) almost surely, for POSITIVE weights of any shape.
+The Satterthwaite ESS does not enter.  The note's claimed floor was
+    beta2 > (m-1-n)/(m-1+n),
+derived by requiring nu_eff > m-1.  Counterexample from the review, checked:
+
+  m = 4, n = 1, beta2 = 0.1, T = 4
+  asymptotic nu_eff = n(1+b)/(1-b) = 1.2222  <  m-1 = 3
+  note predicts: singular.  measured over 2000 draws:
+    rank = 4 in 100.0 % of draws; min eigenvalue: median 3.482e-04, min 4.526e-10
+
+Rank is independent of beta2.  Sweeping it at fixed (m, n, T):
+
+     beta2     nu_eff   note verdict  measured rank   median min eig
+--------------------------------------------------------------------
+    0.0100     1.0202       singular           3.99        5.387e-07
+    0.1000     1.2222       singular           4.00        3.258e-04
+    0.5000     3.0000             ok           4.00        1.228e-02
+    0.9000    19.0000             ok           4.00        1.584e-02
+    0.9482    37.6100             ok           4.00        2.209e-02
+    0.9900   199.0000             ok           4.00        2.309e-02
+
+The prediction column is uncorrelated with the measurement column.  The
+beta2 floor, the beta2^min table, the 'singular Wishart on a boundary orbit'
+reading, and the beta1^2 numerology all go.
+
+========================================================================================================
+R4.2  What the EMA's law actually is: a q-Pochhammer determinant, q = beta2
+========================================================================================================
+With A_t in R^{m x n} i.i.d. standard Gaussian and S = sum_t w_t A_t A_t^T / n,
+
+    E exp( tr(Theta S) )  =  prod_t det( I - 2 w_t Theta / n )^{-n/2},
+
+an infinite product of INTEGER-dof Wishart factors.  For geometric weights
+w_t = (1-b) b^t this is a q-Pochhammer symbol with q = b: in the scalar case
+
+    E e^{theta S} = ( (2(1-b)theta ; b)_inf )^{-1/2}.
+
+Every factor has dof n, an integer, so every factor is on the classical
+Wallach ladder and the law is positive for every b.  Verified against Monte
+Carlo (scalar, m = n = 1):
+
+   beta2    theta             MC   exact product   ESS surrogate  surrogate err
+--------------------------------------------------------------------------------
+  0.5000    0.050        1.05226         1.05217         1.05217          0.0%
+  0.5000    0.300        1.40107         1.40012         1.39754          0.2%
+  0.5000    0.600        2.22372         2.21378         2.15166          2.8%
+  0.5000    0.850        4.26828         4.28431         3.50564         18.2%
+  0.9482    0.483        1.63044         1.63063         1.63057          0.0%
+  0.9482    2.896       23.38377        23.47255        23.21073          1.1%
+  0.9482    5.792     1128.16654      1178.40880      1015.15357         13.9%
+  0.9482    8.205    68374.26253    107430.61512     48034.03143         55.3%
+
+At small theta both agree -- they share two cumulants by construction.  The
+structural difference is at the edge.  The true MGF has a pole at the LARGEST
+weight, theta* = 1/(2 w_0) = 1/(2(1-b)); the surrogate's pole is at nu/2.
+Their ratio is exactly (1+b):
+
+     beta2   true pole 1/(2(1-b))   ESS pole nu/2     ratio   1+beta2
+----------------------------------------------------------------------
+    0.5000                 1.0000          1.5000    1.5000    1.5000
+    0.9000                 5.0000          9.5000    1.9000    1.9000
+    0.9482                 9.6525         18.8050    1.9482    1.9482
+    0.9900                50.0000         99.5000    1.9900    1.9900
+
+So the surrogate's right tail decays (1+b) times FASTER than the truth -- at
+the published b that is 1.95x.  The upper spectral edge is a tail property, so
+the surrogate systematically understates it.  Measured tail probabilities:
+
+  upper quantile   true (2e6 draws)    ESS surrogate   true/ESS
+----------------------------------------------------------------
+         0.50000             0.9775           0.9823     0.9951
+         0.90000             1.3059           1.3046     1.0010
+         0.99000             1.6404           1.6131     1.0169
+         0.99900             1.9298           1.8658     1.0343
+         0.99990             2.1977           2.0917     1.0507
+         0.99999             2.4438           2.3011     1.0620
+
+The median and bulk agree; the far quantiles do not, and they diverge
+monotonically.  ESS matches moments; it does not determine the edge, and a
+condition number is made of edges.
+
+========================================================================================================
+R4.3  Exactly how the ESS surrogate fails: the cumulant ratio
+========================================================================================================
+Cumulants of the true EMA:  kappa_k  = 2^{k-1}(k-1)! n^{1-k} (sum_t w_t^k) tr(M^k).
+Cumulants of Wishart(nu):   kappa_k^s = 2^{k-1}(k-1)! nu^{1-k}             tr(M^k).
+Matching k = 2 gives nu_eff = n / sum_t w_t^2, the Satterthwaite value, and then
+
+    kappa_k / kappa_k^s  =  (sum_t w_t^k) / (sum_t w_t^2)^{k-1}
+                        =  (1-b)(1+b)^{k-1} / (1-b^k)      [geometric, T -> oo]
+                        ->  2^{k-1} / k                    [b -> 1].
+
+   k        b=0.5        b=0.9     b=0.9482       b=0.99      b=0.999   limit 2^(k-1)/k
+--------------------------------------------------------------------------------------------
+   2       1.0000       1.0000       1.0000       1.0000       1.0000            1.0000
+   3       1.2857       1.3321       1.3330       1.3333       1.3333            1.3333
+   4       1.8000       1.9945       1.9986       1.9999       2.0000            2.0000
+   5       2.6129       3.1824       3.1955       3.1998       3.2000            3.2000
+   6       3.8571       5.2845       5.3208       5.3329       5.3333            5.3333
+   7       5.7402       9.0177       9.1106       9.1417       9.1428            9.1429
+
+Checked against Monte Carlo cumulants (scalar, beta2 = 0.9482, T = 400):
+
+  nu_eff = 37.6100
+   k     MC cumulant       exact EMA   ESS surrogate   exact/ESS   predicted
+----------------------------------------------------------------------------
+   1        0.999995        1.000000        1.000000      1.0000      1.0000
+   2        0.053136        0.053177        0.053177      1.0000      1.0000
+   3        0.007558        0.007539        0.005656      1.3330      1.3330
+   4        0.001793        0.001803        0.000902      1.9986      1.9986
+   5        0.000588        0.000613        0.000192      3.1955      3.1955
+   6        0.000243        0.000272        0.000051      5.3208      5.3208
+
+Read: at the published beta2 = 0.9482 the true third cumulant is 33 % larger
+than the moment-matched Wishart's, the fourth 89 % larger, and the gap grows
+geometrically.  Higher cumulants are what set the SPECTRAL EDGE, so the ESS
+substitution is not a defensible route to a condition-number statement.
+
+========================================================================================================
+R4.4  Marchenko-Pastur here is an approximation, not a floor
+========================================================================================================
+gamma = (m/n)(1-b)/(1+b),  kappa_MP = ((1+sqrt g)/(1-sqrt g))^2.
+Simulating the actual two-sided OKLS EMA and comparing:
+
+     m      n    beta2   kappa_MP  measured kappa(S_a)  measured/MP  below the floor?
+------------------------------------------------------------------------------------
+   128    128   0.9482     1.9312               1.8626       0.9645               YES
+   128    128      0.9     2.5454               2.4830       0.9755               YES
+   128     32   0.9482     3.8726               3.4592       0.8932               YES
+    32    128   0.9482     1.3866               1.3570       0.9786               YES
+   128    128     0.99     1.3285               1.3024       0.9804               YES
+   256    256   0.9482     1.9312               1.9179       0.9932               YES
+
+A floor that the measurements sit below is not a floor.  Keep the MP value as
+a useful approximation for the isotropic case and drop 'lower bound'.  The
+useful part of the section survives untouched: the operating kappa is in the
+single digits, not 1e6, and should be MEASURED rather than assumed.
+
+========================================================================================================
+R4.5  Where a positivity question genuinely arises: the surrogate, in warm-up
+========================================================================================================
+Gindikin's theorem (classical, integer rank): the Wishart W_m(nu, Sigma) exists
+as a probability law exactly for
+    nu in {0, 1, ..., m-1}  u  (m-1, oo)   -- the Wallach set.
+Off that set there is no such distribution at all.  So ANY reasoning that
+substitutes a single Wishart at the Satterthwaite dof is reasoning about a
+nonexistent object whenever nu_eff(T) is fractional and below m-1.
+
+That window is the warm-up, and it is short.  Finite-T ESS with geometric
+weights, nu_eff(T) = n (sum w)^2 / sum w^2:
+
+               block       m       n   steps until nu_eff > m-1  steps until rank = m
+--------------------------------------------------------------------------------------
+       square d=2048    2048    2048                          1                     1
+        GQA 4:1 proj    2048     512                          5                     4
+    MLP up 5504x2048    5504    2048                          3                     3
+    MLP up 8192x2048    8192    2048                          5                     4
+      untied LM head   64000    2048                         45                    32
+
+Two different facts about the same handful of steps:
+  (a) the matrix is genuinely rank-deficient until nT >= m -- ordinary rank
+      counting, no cone theory needed;
+  (b) the fractional-dof Wishart that ESS language invokes does not exist
+      until nu_eff clears m-1 -- Gindikin, and it is a statement about the
+      model's vocabulary, not about the matrix.
+The note fused these into a claim about beta2.  Separated, both are true.
+
+The Gindikin gamma is the normalizer whose poles carve out that set:
+    Gamma_m(s) = pi^{m(m-1)/4} prod_{j=0}^{m-1} Gamma(s - j/2),   s = nu/2.
+Its poles at nu = 0, 1, ..., m-1 are exactly the ladder.  For m = 4:
+
+and its SIGN gives a one-line witness on part of the forbidden region: a
+negative normalizing constant cannot normalize a positive measure.
+
+      nu          Gamma_4(nu/2)    sign   in Wallach set?                witness
+--------------------------------------------------------------------------------
+    0.50              10445.472       +                NO    (sign inconclusive)
+    1.00                   pole                       yes                       
+    1.50                3264.21       +                NO    (sign inconclusive)
+    2.00                   pole                       yes                       
+    2.50             -612.03937       -                NO         normalizer < 0
+    2.90             -1150.0101       -                NO         normalizer < 0
+    3.00                   pole                       yes                       
+    3.50              114.75738       +               yes                       
+    4.00              48.704546       +               yes                       
+    6.00              73.056818       +               yes                       
+
+The poles sit exactly on the ladder {0,1,2,3}; the sign flips catch (2,3); the
+remaining forbidden cells (0,1) and (1,2) need the full theorem, not the sign.
+
+Scope, stated as the manuscript states it.  The rank-continuation results
+(Barnes-Gindikin symbol, fractional Wallach loci) concern the FACTOR COUNT r
+in the gamma product -- i.e. a fractional matrix dimension, not a fractional
+dof.  They say: at noninteger r the shift quotient is not rational, so no
+normalization-compatible polynomial determinant carrier exists, and the
+Wallach RAY is replaced by a BOUNDED band that erodes on an exact lattice.
+Nothing in Shampoo or OKLS has a fractional factor count today.  Where it
+would appear is a model indexed by an EFFECTIVE rank -- stable rank,
+participation ratio -- rather than the ambient dimension.  That is a real
+thing people write down, and for it the band result is the operative one:
+admissible exponents would be bounded ABOVE as well as below.  Stated as a
+conditional about a model nobody has built yet, which is what it is.
+
+################################################################################
+## r5_gauge_burg.py
+################################################################################
+
+========================================================================================================
+R5.1  The OKLS objective is the log-det (Burg) divergence, and it is
+========================================================================================================
+      invariant under simultaneous congruence.
+
+  2 D_KL( N(0,Sigma) || N(0,K) ) = tr(K^-1 Sigma) - log det(K^-1 Sigma) - d.
+
+Under (Sigma, K) -> (G Sigma G^T, G K G^T) both terms are unchanged, because
+K^-1 Sigma -> G^-T (K^-1 Sigma) G^T is a similarity.  Checked:
+
+                       transform G     2 D_KL(Sigma || K)     abs change
+--------------------------------------------------------------------------
+                          identity         2.553947817611        0.0e+00
+                 random invertible         2.553947817611        1.8e-15
+                 random orthogonal         2.553947817611        1.8e-15
+              diagonal scaling 1e3         2.553947817611        1.8e-15
+
+This is the reason the whole construction is scale-free, and it is a
+statement about the SPD cone, not about Kronecker structure.
+
+========================================================================================================
+R5.2  The gauge IS the central kernel of the Kronecker factor map
+========================================================================================================
+The map (S_a, S_b) -> S_b (x) S_a is not injective: its kernel is exactly
+    (S_a, S_b) ~ (c S_a, c^{-1} S_b),   c > 0.
+Everything downstream of the Kronecker product must therefore be invariant
+under it, and the update U = S_a^{-1/2} N S_b^{-1/2} is:
+    S_a^{-1/2} -> c^{-1/2} S_a^{-1/2},   S_b^{-1/2} -> c^{1/2} S_b^{-1/2}.
+
+       eps         c=1e-2         c=1e-1         c=1e+1         c=1e+2
+       (reported: max_t ||U_t(c) - U_t(1)|| / ||U_t(1)||)
+--------------------------------------------------------------------------
+     0e+00      3.143e-15      3.300e-15      3.529e-15      3.391e-15
+     1e-09      5.483e-07      4.601e-08      4.851e-08      5.762e-07
+     1e-06      5.475e-04      4.601e-05      4.850e-05      5.752e-04
+     1e-03      2.628e-01      3.951e-02      4.200e-02      2.695e-01
+     1e-01      7.797e-01      3.908e-01      4.011e-01      7.848e-01
+
+At eps = 0 the gauge is exact to machine precision.  It is a conserved fibre
+coordinate, not a dynamical variable.
+
+========================================================================================================
+R5.3 / R5.4  The ridge breaks the gauge; the warm start silently fixes it
+========================================================================================================
++eps I_m and +eps I_n are not gauge-covariant: under (S_a,S_b)->(cS_a,c^-1 S_b)
+the ridge would have to scale as (c eps, c^-1 eps) to keep up, and it does not.
+
+The warm start, PRE-ridge, sets tr S_a/m = tr S_b/n = ||G_0||_F/sqrt(mn),
+which is the gauge-fixing to the symmetric point c = 1.  Post-ridge they differ:
+
+       eps     tr S_a/m (t=0)     tr S_b/n (t=0)      ratio
+------------------------------------------------------------
+     0e+00           2.424036           2.148164   1.128422
+     1e-09           2.424036           2.148164   1.128422
+     1e-06           2.424037           2.148165   1.128422
+     1e-03           2.425036           2.149164   1.128363
+     1e-01           2.524013           2.248150   1.122707
+
+Pre-ridge check (the warm start with the ridge term removed):
+    tr S_a/m = 0.9206732296
+    tr S_b/n = 0.9206732296
+    ||G_0||_F/sqrt(mn) = 0.9206732296
+
+So the symmetric point is a CHOICE, made by the sqrt(m/n) and sqrt(n/m)
+asymmetry in the normalization, and it is untuned.  For rectangular blocks
+there is no argument that c = 1 is the right fibre coordinate.
+
+========================================================================================================
+R5.5  Changing the exponent is NOT a gauge transformation
+========================================================================================================
+The note claimed the Shampoo -1/4 vs KL-Shampoo -1/2 difference was the gauge
+'wearing the exponent's clothes'.  It is not.  Gauge multiplies a factor by a
+scalar; the exponent changes eigenvalue RATIOS.  One counterexample suffices:
+
+    S_a = diag(1, 16)
+    S_a^-1/2 = diag(1.0000, 0.2500)    ratio 4.0000
+    S_a^-1/4 = diag(1.0000, 0.5000)    ratio 2.0000
+
+No scalar c satisfies c * S_a^{-1/2} = S_a^{-1/4}: the eigenvalue ratios are
+4 and 2, and a scalar preserves ratios.  Explicitly, the two
+candidate c values from the two diagonal entries are:
+    from entry 1: c = 1.0000
+    from entry 2: c = 2.0000
+
+They disagree, so no such c exists.  Gauge and exponent are different degrees
+of freedom: one is the central kernel of the factor map (a single scalar per
+block), the other reshapes the spectrum.
+
+And there is no rank obstruction on the exponent.  For SPD S, the power
+S^{-alpha} is defined for EVERY real alpha by spectral functional calculus:
+
+     alpha               S^-alpha eigenvalues    SPD?
+--------------------------------------------------------
+    0.1000          [1.1487  1.      0.80274]     yes
+    0.2500          [1.41421 1.      0.57735]     yes
+    0.3333          [1.5874  1.      0.48075]     yes
+    0.5000          [2.      1.      0.33333]     yes
+    0.7071          [2.66512 1.      0.21147]     yes
+    1.0000          [4.      1.      0.11111]     yes
+    2.5000 [3.20000e+01 1.00000e+00 4.11523e-03]     yes
+
+Irrational, transcendental, arbitrary -- all fine, all SPD.  No polynomial
+determinant carrier is required, so the rank-continuation obstruction (which
+is a statement about polynomial Bernstein-Sato data) does not bind here.  The
+'fractional number of Kronecker legs' reading and the two-sided stability
+window it predicted have no derivation behind them and are withdrawn.
+
+                scheme                    factors  per-leg exp   as a power of K
+----------------------------------------------------------------------------------
+     classical Shampoo      L=E[GG^T], R=E[G^T G]        -0.25  (R (x) L)^{-1/4}
+     KL-Shampoo / OKLS      flip-flop fixed point        -0.50 (S_b (x) S_a)^{-1/2}
+
+The note said both give total Kronecker weight -1/2.  Read as a power of the
+full preconditioner K they are -1/4 and -1/2, and the factors are different
+objects besides: Shampoo's are raw second moments, OKLS's are each whitened by
+the other side.  So the comparison is not well-formed as an exponent
+comparison at all -- and whatever it is, it is not a scalar gauge shift,
+because a scalar cannot change eigenvalue ratios.
+
+What survives, and it is the useful part: for a FIXED total weight, the SPLIT
+between the two legs is a genuine, untuned, shape-dependent degree of freedom,
+and that split is exactly the gauge coordinate c.  Sweeping one shared
+exponent moves the total and the split together, which is why such sweeps are
+hard to read.  Sweeping c at fixed total is the clean experiment, and at
+eps = 0 it is provably a no-op -- so any effect it has is an eps effect.

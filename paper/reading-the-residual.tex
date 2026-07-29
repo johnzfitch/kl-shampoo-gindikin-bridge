@@ -1,0 +1,824 @@
+% =============================================================================
+% reading-the-residual.tex
+%   Build:  TEXINPUTS='<kit>/tex//;<kit>/vendor/texmf//;' lualatex reading-the-residual.tex
+%   Figures: python paper_figures.py   (writes figs/*.pdf)
+% =============================================================================
+\documentclass[11pt]{article}
+\usepackage{etch-math}
+\usepackage{etch-schematic}
+
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\Sym}{\operatorname{Sym}}
+\newcommand{\Skew}{\operatorname{Skew}}
+\newcommand{\dT}{d_{\mathrm{T}}}
+\newcommand{\Pip}{\Pi_{+}}
+\newcommand{\Pim}{\Pi_{-}}
+
+\begin{document}
+
+\begin{center}
+\estitle{Reading the Residual}\\[8pt]
+{\normalsize\essubtitle{An exact error certificate, a parity ceiling, and a hidden
+gauge in Kronecker-factored optimizers}}\\[14pt]
+{\normalsize John Zachary Fitch}\\[2pt]
+{\footnotesize\itshape \today}
+\end{center}
+
+\esrule
+
+\begin{abstract}
+\noindent
+Second-order optimizers for neural networks --- Shampoo, SOAP, K-FAC, KL-Shampoo,
+Online KL Shampoo --- all end in the same place: apply $S^{-1/2}$ to something,
+approximately, in low precision, and hope. This note makes three claims that an
+ML researcher can act on without any background in symmetric cones, and then says
+where the cone geometry actually enters.
+
+First, every such computation already carries an exact certificate of its own
+error, and nobody reads it. If $W$ is whatever your kernel returned, then $W$ is
+the \emph{exact} inverse square root of $W^{-2}$, and the distance from $S$ to
+$W^{-2}$ is exactly $\lVert\log(WSW)\rVert_\op$. No condition number, no
+dimension factor, no inequality. Taking a square root then halves that error, for
+free, as a property of the function rather than of any algorithm.
+
+Second, when we spend the two matrix multiplies and actually read that
+certificate on Tilde Research's shipped FP16 kernel, it says the returned
+preconditioner is $100$ to $2000$ times less accurate than the polynomial
+schedule's own arithmetic floor. Rounding dominates by two to three orders of
+magnitude. One consequence is immediate: a proposed $+11\%$-cost fix that removes
+the algorithmic floor entirely changes the shipped kernel's error by a factor of
+$1.00$.
+
+Third, the Kronecker ansatz shared by all of these methods is blind to a linear
+subspace containing asymptotically half of the gradient covariance's dimensions.
+This is not approximation error that a better fit could reduce; it is an
+orthogonal complement. It is exactly zero for vector-shaped parameters, and it
+fills up precisely when a layer's input and output error are statistically
+dependent in more than one direction.
+
+We also correct a claim we made earlier --- that the exponential-moving-average
+forgetting rate $\beta_2$ has a hard lower bound from positivity of a Wishart
+distribution. It does not. What replaces it is sharper: the EMA's exact law is a
+$q$-Pochhammer determinant with $q=\beta_2$, and the ``effective sample size''
+substitution universally used to reason about it misses the $k$th cumulant by a
+factor tending to $2^{k-1}/k$.
+\end{abstract}
+
+\esrule
+
+\section{What this is about}
+
+Training a neural network means nudging a weight matrix $W$ by its gradient $G$.
+Different directions in weight space have wildly different curvature, so everyone
+\emph{preconditions}: rescale the gradient by an estimate of the inverse
+curvature before stepping.
+
+The ideal is full-matrix AdaGrad: track $H = \mathbb{E}[gg^\top]$, the covariance
+of the flattened gradient, and step along $H^{-1/2}g$. For an $m \times n$ weight
+matrix, $H$ is $mn \times mn$. At $m=n=4096$ that is a $16{,}777{,}216 \times
+16{,}777{,}216$ matrix. Dead on arrival.
+
+Adam keeps only the diagonal of $H$: cheap, and blind to every correlation.
+Shampoo takes the middle path, approximating $H$ by a Kronecker product
+$R \otimes L$ with $L$ of size $m \times m$ and $R$ of size $n \times n$. Online
+KL Shampoo (OKLS) asks which Kronecker product is closest to $H$ in the
+divergence that is natural for covariances, and refreshes it every step rather
+than tolerating a stale one.
+
+Every one of these methods ends by computing an inverse square root of a
+symmetric positive definite matrix. Nobody does that exactly. Everyone runs a few
+steps of a polynomial iteration --- Newton--Schulz, or a tuned nonstationary
+variant --- in FP16 or bfloat16, because it has to run every step without
+dominating the training budget.
+
+That leaves four questions, and this note is organised around them.
+
+\begin{enumerate}
+\item Given the fit, \textbf{how accurately did we compute the root, and how would
+      we know?} \S\ref{sec:cert}.
+\item \textbf{What does low precision actually cost}, measured rather than
+      modelled? \S\ref{sec:precision}.
+\item \textbf{What can the Kronecker ansatz never represent}, at any rank, under
+      any objective? \S\ref{sec:parity}.
+\item \textbf{What is the statistical object underneath}, and which of its
+      standard idealisations are safe? \S\ref{sec:gauge}.
+\end{enumerate}
+
+Everything numerical here is reproduced by the scripts \verb|r1|--\verb|r5| in
+the accompanying directory, including the runs against Tilde's released kernel.
+
+\section{Part I: the certificate every root already carries}
+\label{sec:cert}
+
+\subsection{Two notions of error, and why the usual one is awkward}
+
+Numerical analysis offers two ways to say how wrong an approximate answer is.
+
+\emph{Forward error} is the obvious one: how far is my computed $W$ from the true
+$S^{-1/2}$? \emph{Backward error} is the sly one: my $W$ is the exact inverse
+square root of \emph{some} matrix $\widetilde{S}$ --- how far is $\widetilde{S}$
+from $S$? In slogan form, ``I answered the wrong question perfectly; how wrong a
+question was it?''
+
+Backward error is usually the more useful of the two, because it composes with
+whatever else you were going to do. Classically the two are related only through
+a condition number, which is pessimistic and which you would have to estimate
+anyway. In practice implementations report neither, and instead print a Frobenius
+residual $\lVert I - WSW\rVert_F/\sqrt{d}$, which averages over directions and
+therefore hides the worst one.
+
+The right distance to use on positive definite matrices is not Euclidean. It is
+the \emph{Thompson metric}
+\begin{equation}
+  \dT(A,B) \;=\; \bigl\lVert \log\bigl(A^{-1/2} B A^{-1/2}\bigr)\bigr\rVert_\op ,
+\end{equation}
+where $\lVert\cdot\rVert_\op$ is the largest absolute eigenvalue --- equivalently
+$\max_i \lvert \log \lambda_i \rvert$ of the argument. Read it as: \emph{the worst
+relative discrepancy over all directions, measured in log units}. A Thompson
+distance of $0.05$ means no direction is off by more than about $5\%$.
+
+Two properties make it the right choice here. First, it is invariant under
+congruence: for any invertible $G$,
+\begin{equation}
+  \dT\bigl(GAG^\top,\, GBG^\top\bigr) \;=\; \dT(A,B).
+\end{equation}
+Second, it is the metric in which relative error --- which is what floating
+point actually controls --- is the natural unit.
+
+\subsection{The theorem}
+
+\begin{theorem}{Exact backward certificate, and the universal factor \texorpdfstring{$\tfrac{1}{2}$}{1/2}}{cert}
+Let $S, W \in \Sym_{++}(d)$ be any positive definite matrices. Then $W$ is the
+exact inverse square root of $\widetilde{S} = W^{-2}$, and
+\begin{align}
+  \dT\bigl(S,\;W^{-2}\bigr) \;&=\; \bigl\lVert \log (W S W)\bigr\rVert_\op ,
+  \label{eq:identity}\\[2pt]
+  \dT\bigl(W,\;S^{-1/2}\bigr) \;&\le\; \tfrac{1}{2}\,
+  \bigl\lVert \log (W S W)\bigr\rVert_\op ,
+  \label{eq:half}
+\end{align}
+with equality in \eqref{eq:half} whenever $W$ commutes with $S$.
+\end{theorem}
+
+\begin{proof}
+For \eqref{eq:identity}, use congruence invariance with $G = W$:
+\[
+  \dT(S, W^{-2}) \;=\; \dT(WSW,\, W W^{-2} W) \;=\; \dT(WSW,\, I)
+  \;=\; \lVert \log (WSW)\rVert_\op .
+\]
+For \eqref{eq:half}, write $\eta = \dT(S, W^{-2})$. By definition of the metric,
+$e^{-\eta} S \preceq W^{-2} \preceq e^{\eta} S$. Inverting reverses the order,
+giving $e^{-\eta} S^{-1} \preceq W^{2} \preceq e^{\eta} S^{-1}$. The square root
+is operator monotone, so
+\[
+  e^{-\eta/2}\, S^{-1/2} \;\preceq\; W \;\preceq\; e^{\eta/2}\, S^{-1/2},
+\]
+which says exactly $\dT(W, S^{-1/2}) \le \eta/2$. If $[W,S]=0$ the two matrices
+are simultaneously diagonalisable and every inequality above is an equality on
+each eigenvalue. \qedhere
+\end{proof}
+
+Three things are worth pausing on, because they are the parts that are easy to
+get wrong --- and that we did get wrong in an earlier draft of this material.
+
+\textbf{No iteration appears in the statement.} \Cref{thm:cert} is about the
+inverse-square-root \emph{map}, not about Newton--Schulz. It holds for a $W$
+produced by an eigendecomposition, by a Cholesky-based method, by ten polynomial
+steps, or by a random number generator that happened to return something positive
+definite. Any algorithm, any precision.
+
+\textbf{The $\tfrac12$ belongs to the function, not the dynamics.} It is tempting
+to read the factor as ``the iteration is a contraction with constant $\tfrac12$.''
+It is not. For classical Newton--Schulz the per-step gain in log-spectral
+coordinates is
+\begin{equation}
+  \frac{\mathrm{d}\log f}{\mathrm{d}\log p} \;=\; \frac{3(1-p)}{3-p},
+  \qquad f(p) = \tfrac{1}{4}p(3-p)^2 ,
+\end{equation}
+which tends to $1$ as $p \downarrow 0$ and first reaches $\tfrac12$ at $p = 3/5$
+exactly. Early iterations barely contract at all. The $\tfrac12$ in
+\eqref{eq:half} comes from operator monotonicity of $t \mapsto \sqrt{t}$, and
+would hold if you computed the root by magic.
+
+\textbf{It is a receipt, not a warranty.} \Cref{thm:cert} tells you, after the
+fact, exactly how wrong the answer is. That is genuinely valuable and
+precision-independent. It is \emph{not} a backward-stability theorem, which would
+be an a priori guarantee of the form $\lVert\log(\widehat{W}S\widehat{W})\rVert_\op
+\le C(d,k)\,u + O(u^2)$ for unit roundoff $u$. We do not prove such a bound, and
+we flag the distinction because the two are easy to conflate.
+
+\subsection{Why the coupled iteration is special, and where that stops}
+
+The reason this is not merely an abstract identity is that the standard coupled
+iteration computes $WSW$ internally, as its own working variable, and then
+discards it.
+
+Write the coupled scheme with normaliser $L$ and coefficient pairs $(a_k,b_k)$:
+\begin{equation}
+  Y_0 = \tfrac{S}{L},\quad Z_0 = I,\qquad
+  P_k = Z_k Y_k,\quad Q_k = a_k I + b_k P_k,\qquad
+  Y_{k+1} = Y_k Q_k,\quad Z_{k+1} = Q_k Z_k .
+\end{equation}
+
+\begin{boxedlemma}{The invariant and the residual}{inv}
+In exact arithmetic $Y_k = \tfrac{S}{L} Z_k$ for every $k$. Hence, writing
+$W_k = Z_k/\sqrt{L}$,
+\begin{equation}
+  P_k \;=\; W_k\, S\, W_k ,
+  \qquad\text{and}\qquad
+  P_{k+1} \;=\; P_k\, Q_k^2 .
+\end{equation}
+\end{boxedlemma}
+
+\begin{proof}
+$Y_0 = (S/L)Z_0$ holds by construction, and every iterate is a polynomial in $S$,
+so all of them commute. Then $Y_{k+1} = Y_kQ_k = (S/L)Z_kQ_k = (S/L)Q_kZ_k =
+(S/L)Z_{k+1}$. Substituting gives $P_k = Z_k(S/L)Z_k = W_kSW_k$, and
+$P_{k+1} = Z_{k+1}Y_{k+1} = Q_kP_kQ_k = P_kQ_k^2$.
+\end{proof}
+
+So $P_k$ \emph{is} the residual of \Cref{thm:cert}, formed as a byproduct at
+every step. The second identity says something further: every eigenvalue of $P$
+evolves independently under the scalar map $p \mapsto p(a_k+b_kp)^2$. The whole
+matrix iteration is one scalar recursion in disguise, which is why its accuracy
+can be analysed on a one-dimensional grid.
+
+The catch is that all of this is exact-arithmetic reasoning, and it is precisely
+what finite precision destroys: $\widehat{Y}_k = (S/L)\widehat{Z}_k$ fails,
+nothing commutes, and the computed $\widehat{P}_k$ is no longer $\widehat{W}
+S\widehat{W}$. Reading the certificate on a real run means forming $WSW$ from
+the \emph{returned} $W$.
+
+There is one more wrinkle specific to the deployed code. Tilde's released
+kernel\footnote{\texttt{okls/scaled\_cans\_coupled\_ns.py} in
+\texttt{tilde-research/online-kl-shampoo-release}.} runs eight full coupled
+updates, forming $P_1,\dots,P_8$; then forms $P_9$, performs a $Z$-only final
+update, rescales by $1/\sqrt{L}$, and symmetrises. \textbf{$P_{10}$ is never
+formed.} So the certificate for the returned $W$ costs two extra matrix
+multiplies against the kernel's $27$ --- about $7\%$. Cheap, but not free, and we
+had previously claimed it was free.
+
+\subsection{If you do not want a spectrum}
+
+Computing $\lVert\log R\rVert_\op$ for $R = WSW$ needs extremal eigenvalues. If
+that is unwelcome, there is a certified surrogate: if $\delta = \lVert I -
+R\rVert_\op < 1$ then every eigenvalue of $R$ lies in $[1-\delta, 1+\delta]$, so
+\begin{equation}
+  \lVert \log R \rVert_\op \;\le\; -\log(1-\delta),
+  \qquad\text{and}\qquad
+  \lVert I-R\rVert_\op \;\le\; \lVert I-R\rVert_F .
+\end{equation}
+The Frobenius residual people already print is therefore \emph{sufficient} to
+certify a bound --- it just has to be converted, rather than reported raw. In
+practice the conversion is tight to three digits.
+
+\section{Part II: what finite precision actually costs}
+\label{sec:precision}
+
+\subsection{The measurement}
+
+We ran Tilde's released FP16 kernel on a GPU and read the certificate off the
+returned $W$, against the same ten-step schedule executed in float64.
+
+\Needspace*{27\baselineskip}
+\esincludefig[width=0.92\linewidth]{figs/fig-certificate.pdf}{FIG.\ 1}{%
+The certificate, read. In exact arithmetic the ten-step schedule bottoms out at
+$5.89\times10^{-5}$ (dotted). FP32 matrix multiplies track that floor. The
+shipped FP16 kernel sits two to three orders above it across the whole range,
+including the shaded band where the optimizer actually operates. $d=256$;
+backward error is $\lVert\log(WSW)\rVert_\op$ computed in float64 from the
+returned preconditioner.}
+
+The gap is large and it is not subtle:
+
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule
+ & exact (float64) & shipped FP16 & ratio \\
+\midrule
+$\kappa = 1$ \ (i.e.\ $S=I$)        & $3.39\times10^{-5}$ & $2.31\times10^{-2}$ & $681$ \\
+$\kappa = 10^{2}$                    & $5.89\times10^{-5}$ & $2.16\times10^{-2}$ & $367$ \\
+$\kappa = 10^{4}$                    & $5.89\times10^{-5}$ & $1.36\times10^{-1}$ & $2308$ \\
+$\kappa = 10^{6}$                    & $5.89\times10^{-5}$ & $2.91\times10^{0}$  & $49358$ \\
+\midrule
+operating point, $m=n=256$           & $5.89\times10^{-5}$ & $1.00\times10^{-1}$ & $1697$ \\
+operating point, $m=512,\,n=128$     & $5.89\times10^{-5}$ & $7.52\times10^{-3}$ & $128$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Over eight independent steady-state runs the median is $5.3\times10^{-2}$, with
+range $[7.3\times10^{-3},\,1.1\times10^{-1}]$. Three controls isolate the cause.
+FP32 matrix multiplies at the identical normaliser recover the float64 floor, so
+it is not the schedule and not the scaling machinery. The loose algebraic
+normaliser costs exactly nothing for $\kappa \le 10^4$ (it only bites at
+$\kappa = 10^6$). And bfloat16 is worse than FP16, as its shorter mantissa
+predicts. It is rounding.
+
+For orientation: a backward error of $5\times10^{-2}$ means a forward error of at
+most $2.5\times10^{-2}$, i.e.\ the returned preconditioner is within about
+$2.5\%$ of the true inverse square root in its worst direction. Whether that is
+\emph{too much} for an optimizer is an open empirical question --- plausibly it
+is fine. The point is that the number was not previously known, and it is not the
+number anyone assumed.
+
+Finally, the reported Frobenius residual understates this by a median factor of
+$3.4$ (range $3.07$--$3.87$), exactly as an average-over-directions should
+understate a worst-direction quantity.
+
+\subsection{One experiment, answered without running it}
+
+The ten-step schedule's exact-arithmetic floor of $5.89\times10^{-5}$ is a real
+and slightly annoying number, because the final step of a classical iteration
+squares the error: $E \mapsto -\tfrac34 E^2$. Appending one classical
+$(\tfrac32,-\tfrac12)$ step therefore drops the floor to $2.6\times10^{-9}$ ---
+four orders of magnitude for three extra matrix multiplies, about $+11\%$. That
+is an attractive-sounding experiment, and we proposed it.
+
+It does nothing.
+
+\begin{center}
+\begin{tabular}{lrrrrr}
+\toprule
+ & exact, $10$ & exact, $11$ & FP16, $10$ & FP16, $11$ & change \\
+\midrule
+$\kappa=1$      & $3.39\times10^{-5}$ & $8.61\times10^{-10}$ & $2.77\times10^{-4}$ & $2.09\times10^{-4}$ & $0.75\times$ \\
+$\kappa=10^{2}$ & $5.89\times10^{-5}$ & $2.60\times10^{-9}$  & $9.32\times10^{-3}$ & $9.37\times10^{-3}$ & $1.00\times$ \\
+$\kappa=10^{4}$ & $5.89\times10^{-5}$ & $2.60\times10^{-9}$  & $3.63\times10^{-1}$ & $3.65\times10^{-1}$ & $1.00\times$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The rounding floor sits roughly $400\times$ above the algorithmic floor the extra
+step removes, so removing it is invisible. In FP32, where the algorithmic floor
+\emph{is} the binding term, the same step gives $0.11\times$ at $\kappa=10^2$ and
+$0.00\times$ at $\kappa=1$ --- it works exactly where theory says it should.
+
+This is the practical payoff of \Cref{thm:cert}. A cheap offline measurement, in
+the right metric, settled a proposed training-scale ablation. If you want a more
+accurate preconditioner, spend the budget on precision at the two or three steps
+that dominate, not on more steps.
+
+\subsection{Corrections to the folklore around nonstationary schedules}
+
+Tuned nonstationary schedules like Tilde's CANS choose different $(a_k,b_k)$ at
+every step. It is tempting to audit them stage by stage, and doing so produces
+several statements that sound damning and are not. Since we made most of these
+errors ourselves, they are worth listing.
+
+$P = I$ is a fixed point of step $k$ iff $(a_k+b_k)^2 = 1$, i.e.\ $a_k+b_k =
+\pm 1$ --- not $a_k + b_k = 1$. For CANS this holds exactly only at the last
+step, and approximately at the second-to-last. But \textbf{that is not a defect}:
+a nonstationary schedule is designed as a composition, and judging one stage by
+whether it individually fixes $p=1$ is like rejecting a Runge--Kutta stage
+because it does not individually solve the differential equation. The composite
+$F = f_9 \circ \cdots \circ f_0$ has
+\begin{equation}
+  \max \Bigl\lvert \frac{\mathrm{d}\log F}{\mathrm{d}\log p} \Bigr\rvert
+  \;\approx\; 0.172
+  \qquad\text{over } p_0 \in [10^{-6},\, 1/1.01],
+\end{equation}
+so the composition contracts log-perturbations by about $6\times$. Any claim that
+``self-correction is switched off'' for the early steps does not describe it.
+
+Relatedly, the quantity $\prod_k a_k^2 = 9{,}317{,}915.9$ is $F'(0)$, the slope of
+the composite at the origin. It is not a condition number the schedule reaches:
+at $p_0 = 1/F'(0)$ the composite returns $F = 0.6357$, a $20.3\%$ relative error.
+Reach should be defined at a tolerance,
+\begin{equation}
+  \kappa_{\max}(\varepsilon) \;=\;
+  \sup\Bigl\{\, \kappa \;:\; \sup_{p \in [1/(1.01\kappa),\, 1/1.01]}
+  \lvert \log F(p)\rvert \le 2\varepsilon \,\Bigr\},
+\end{equation}
+and compared between schemes at equal tolerance \emph{and} equal interval. Done
+that way, the ten CANS steps are worth $21$ classical steps at every tolerance
+the schedule can reach --- which is the number Tilde reported.
+
+\begin{remark}[A note on perturbation gains]
+The quantity $\Lambda_k = \prod_{j\ge k}(a_j+3b_jp_j)/(a_j+b_jp_j)$ is often
+quoted as the gain with which a rounding error at step $k$ reaches the output. It
+is correct, but only for an \emph{infinitesimal relative} perturbation of a
+single commuting eigenvalue. Since $F(P) = P(aI+bP)^2$ is a polynomial in $P$, it
+preserves eigenvectors, and its Fréchet derivative acts diagonally on the modes
+$E_{ij}$ with multiplier $\mu(p_i,p_j) = a^2 + 2ab(p_i+p_j) +
+b^2(p_i^2+p_ip_j+p_j^2)$; the scalar law is the $i=j$ case in log coordinates. A
+matrix perturbation excites the off-diagonal modes too. Separately, an
+\emph{absolute} perturbation of size $u\lVert P_k\rVert_F$ --- which is what a
+naive injection experiment applies --- is a relative perturbation of size
+$u\,\kappa(P_k)$ at the bottom of the spectrum, reaching $2.2$ at the worst step.
+That is an order-one, thoroughly nonlinear perturbation, and no linear gain
+describes it. The honest end-to-end measurement is the one in Figure 1.
+\end{remark}
+
+\section{Part III: the ceiling on the whole family}
+\label{sec:parity}
+
+\subsection{A subspace no Kronecker model can enter}
+
+Everything above is about computing a preconditioner accurately. This section is
+about what the preconditioner can express at all, and it is a hard limit rather
+than an accuracy question.
+
+Let $\Sigma = \mathbb{E}[\operatorname{vec}(G)\operatorname{vec}(G)^\top]$ be the
+true gradient covariance on $\mathbb{R}^m \otimes \mathbb{R}^n$. The relevant
+structural fact is a classical piece of representation theory, the Cauchy
+decomposition of the second symmetric power of a tensor product:
+\begin{equation}
+  S^2(V \otimes W) \;\cong\; \bigl(S^2V \otimes S^2W\bigr) \;\oplus\;
+  \bigl(\Lambda^2 V \otimes \Lambda^2 W\bigr).
+\end{equation}
+After choosing Euclidean structures this reads
+\begin{equation}
+  \Sym(mn) \;=\; \underbrace{\bigl(\Sym_m \otimes \Sym_n\bigr)}_{\text{even}}
+  \;\oplus\; \underbrace{\bigl(\Skew_m \otimes \Skew_n\bigr)}_{\text{odd}},
+  \label{eq:cauchy}
+\end{equation}
+and these are exactly the $+1$ and $-1$ eigenspaces of \emph{partial transpose}
+$T_1$ (transpose the $m$-leg only), restricted to symmetric matrices. They are
+Frobenius-orthogonal, and the dimensions close:
+$\tfrac{m(m+1)n(n+1)}{4} + \tfrac{m(m-1)n(n-1)}{4} = \tfrac{mn(mn+1)}{2}$.
+
+\begin{theorem}{The parity obstruction}{parity}
+Let $\mathcal{E} = \operatorname{span}\{A \otimes B : A \in \Sym_m,\ B \in
+\Sym_n\}$ be the even subspace of \eqref{eq:cauchy}, and let
+$\Pim\Sigma = \tfrac12(\Sigma - T_1\Sigma)$. Then
+\begin{equation}
+  \inf_{K \in \mathcal{E}} \lVert \Sigma - K\rVert_F \;=\;
+  \lVert \Pim \Sigma \rVert_F ,
+\end{equation}
+attained at $K = \Pip\Sigma$. Consequently, if $\Pim\Sigma \neq 0$ then no sum of
+Kronecker products of symmetric factors, at any Kronecker rank, equals $\Sigma$
+--- and the bound persists under the additional constraints $K \succ 0$ or
+bounded Kronecker rank.
+\end{theorem}
+
+\begin{proof}
+$\mathcal{E}$ is a linear subspace and $\Pip$ is the orthogonal projector onto it,
+so the Frobenius-nearest point of $\mathcal{E}$ is $\Pip\Sigma$ and the residual
+is $\Pim\Sigma$. Adding constraints shrinks the feasible set, so the infimum can
+only rise.
+\end{proof}
+
+In words: \textbf{Shampoo, SOAP, K-FAC, KL-Shampoo, OKLS, and every future
+refinement of the $R\otimes L$ ansatz live entirely inside $\mathcal{E}$.} The
+optimization in the OKLS derivation is exact optimization inside a subspace that
+structurally excludes the odd sector. ``KL-optimal Kronecker approximation'' is
+optimal \emph{among the reachable}.
+
+\Needspace*{27\baselineskip}
+\esincludefig[width=0.98\linewidth]{figs/fig-parity.pdf}{FIG.\ 2}{%
+Left: the odd sector is $(m-1)(n-1)/\bigl(2(mn+1)\bigr)$ of the symmetric
+dimensions, rising to one half --- and exactly zero for vector-shaped parameters,
+which is why per-coordinate methods lose nothing of \emph{this} kind on biases
+and gains. Right: the odd sector's share of covariance energy on a synthetic
+generator, as the layer's input and output error are made increasingly dependent.
+It spans three orders of magnitude.}
+
+\subsection{What fills it}
+
+For a layer gradient assembled from per-token outer products, $G = \sum_t u_t
+v_t^\top$, the odd part is a sum of wedge-times-wedge terms:
+\begin{equation}
+  \Pim\bigl(gg^\top\bigr) \;=\; \frac{1}{2} \sum_{t<s}
+  \bigl(u_t \wedge u_s\bigr) \otimes \bigl(v_t \wedge v_s\bigr),
+  \qquad u \wedge u' := uu'^\top - u'u^\top .
+\end{equation}
+The factor $\tfrac12$ matters and is easy to drop. It vanishes identically for a
+single token: cross-token interference is the only thing that populates it.
+
+Its \emph{expectation} is more interesting than the folklore suggests. Splitting
+the double sum into same-token and cross-token parts, the same-token term is
+symmetric under the relevant index swap and contributes nothing, leaving
+\begin{equation}
+  \mathbb{E}\bigl[\Pim\Sigma\bigr] \;=\; B(B-1)\, \Lambda^2 C ,
+  \qquad C = \mathbb{E}[u v^\top],
+\end{equation}
+where $\Lambda^2 C$ is the matrix of $2\times2$ minors of $C$. So
+\begin{equation}
+  \mathbb{E}\bigl[\Pim\Sigma\bigr] = 0
+  \quad\Longleftrightarrow\quad
+  \operatorname{rank} C \le 1 \quad\text{(or } B = 1\text{)}.
+\end{equation}
+Independent zero-mean $u$ and $v$ give $C = 0$, which is the special case usually
+quoted; but a \emph{dependent} pair with $\operatorname{rank} C = 1$ also kills
+it, and rank two turns it on. The sector fills up exactly to the degree that a
+layer maps its input to its output error in more than one direction --- that is,
+to the degree that the layer is doing associative work.
+
+\subsection{Four things that are true here, and are easy to state falsely}
+
+Because this material is genuinely subtle, we spell out four boundaries.
+
+\textbf{Only symmetric-factor products are even.} $\Skew \otimes \Skew$ \emph{is}
+a Kronecker product, \emph{is} a symmetric matrix, and lies entirely in the odd
+sector. The obstruction stands because the optimizers in question only ever build
+symmetric factors --- but ``every Kronecker product is partial-transpose fixed''
+is false.
+
+\textbf{The quantitative bound is Frobenius-specific.} A nonzero odd part rules
+out exact equality under any strict divergence. But $\lVert\Pim\Sigma\rVert_F$ is
+the gap for the Frobenius objective specifically; it is not the KL gap. Reporting
+a Frobenius residual as a percentage ``of the KL gap'' mixes objectives, and the
+resulting number turns out to carry no signal: on our generators the odd sector's
+share of the best rank-one Frobenius gap is $\approx 0.31$ in \emph{every}
+regime, including the i.i.d.\ one where the odd sector holds $0.08\%$ of the
+energy. The informative quantity is the odd energy fraction itself, which moves
+by a factor of $330$ across the same regimes.
+
+\textbf{Evenness is not preserved by inversion.} Partial transpose is not an
+algebra automorphism. For symmetric $A,B,C,D$ the model $K = I + t(A\otimes B +
+C\otimes D)$ is even, but
+\begin{equation}
+  \Pim K^{-1} \;=\; \frac{t^2}{2}\,[A,C]\otimes[B,D] \;+\; O(t^3).
+\end{equation}
+So the obstruction binds the covariance \emph{model}, not automatically every
+nonlinear preconditioner built from one. It still binds OKLS, whose ansatz is a
+single Kronecker product rather than a sum.
+
+\textbf{The natural completion is not a rotation, and one term is not enough.}
+Since $(A\otimes B)\operatorname{vec}(N) = \operatorname{vec}(ANB^\top)$, an odd
+correction acts on the update as a ``skew sandwich'' $A_a N A_b^\top$ with both
+factors antisymmetric --- two extra matrix multiplies, and appealingly cheap.
+But: this is bilinear in two infinitesimal rotations, not itself one (the
+infinitesimal $O(m)\times O(n)$ action is $N \mapsto AN + NB^\top$); a general
+odd tensor may need up to $\min\bigl(\binom{m}{2},\binom{n}{2}\bigr)$ such terms,
+and on our synthetic generator the top term captures only $6.9\%$ of the odd
+energy; and any correction $H$ must preserve positivity, which requires
+$\eta\,\lambda_{\min}\bigl(K_0^{-1/2}HK_0^{-1/2}\bigr) > -1$. Worth trying;
+not obviously going to work.
+
+\section{Part IV: the gauge, and the statistics underneath}
+\label{sec:gauge}
+
+\subsection{Why the whole construction is scale-free}
+
+The divergence OKLS minimises is the one that is natural between zero-mean
+Gaussians:
+\begin{equation}
+  2\,D_{\mathrm{KL}}\bigl(\mathcal{N}(0,\Sigma)\,\Vert\,\mathcal{N}(0,K)\bigr)
+  \;=\; \operatorname{tr}(K^{-1}\Sigma) - \log\det(K^{-1}\Sigma) - d ,
+\end{equation}
+the log-determinant, or Burg, divergence. Its defining property is invariance
+under simultaneous congruence, $(\Sigma,K) \mapsto (G\Sigma G^\top, GKG^\top)$,
+because $K^{-1}\Sigma$ then transforms by similarity and both terms are spectral.
+
+That single property explains the scale-invariance the method advertises, and it
+is a statement about positive definite matrices, not about Kronecker structure.
+
+\subsection{The gauge is the kernel of the factorization}
+
+The map $(S_a, S_b) \mapsto S_b \otimes S_a$ is not injective. Its kernel is
+exactly the one-parameter family
+\begin{equation}
+  (S_a, S_b) \;\sim\; (c\,S_a,\; c^{-1} S_b), \qquad c > 0 .
+\end{equation}
+Everything downstream of the Kronecker product must therefore be invariant under
+it, and the update $U = S_a^{-1/2} N S_b^{-1/2}$ is: the two factors pick up
+$c^{-1/2}$ and $c^{+1/2}$. The EMA update equations are equivariant under the
+same transformation, so $c$ is a conserved fibre coordinate, not a dynamical
+variable --- verified to $3\times10^{-15}$ across four orders of magnitude in $c$.
+
+Two consequences that a practitioner can act on.
+
+The ridge $\varepsilon I$ \emph{breaks} the gauge, because $+\varepsilon I_m$ and
+$+\varepsilon I_n$ do not scale as $(c\varepsilon, c^{-1}\varepsilon)$. The
+dependence is measurable and grows sharply:
+\begin{center}
+\begin{tabular}{lr}
+\toprule
+ridge $\varepsilon$ &
+  $\max_t \lVert U_t(c)-U_t(1)\rVert / \lVert U_t(1)\rVert$, \ $c = 10^{\pm2}$ \\
+\midrule
+$0$        & $3.1\times10^{-15}$ \\
+$10^{-9}$  & $5.5\times10^{-7}$ \\
+$10^{-6}$  & $5.5\times10^{-4}$ \\
+$10^{-3}$  & $2.6\times10^{-1}$ \\
+$10^{-1}$  & $7.8\times10^{-1}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+At the shipped $\varepsilon = 10^{-9}$ this is a latent knob rather than a live
+bug, but it is real, untuned, and shape-dependent.
+
+And the warm start silently \emph{fixes} the gauge. Pre-ridge, the initialisation
+sets $\operatorname{tr}S_a/m = \operatorname{tr}S_b/n = \lVert
+G_0\rVert_F/\sqrt{mn}$ --- verified to ten digits --- which is precisely
+gauge-fixing to the symmetric point $c=1$. That is a choice, made by the
+$\sqrt{m/n}$ and $\sqrt{n/m}$ asymmetry in the normalisation, and for rectangular
+blocks there is no argument that it is the right one. Sweeping $c$ at fixed total
+exponent is a clean, cheap experiment; and since it is provably a no-op at
+$\varepsilon = 0$, any effect it has is an $\varepsilon$ effect.
+
+\begin{remark}[Exponent is not gauge]
+It is tempting to identify the Shampoo-versus-KL-Shampoo exponent difference with
+this gauge freedom. It is not the same degree of freedom. With $S_a =
+\operatorname{diag}(1,16)$ we have $S_a^{-1/2} = \operatorname{diag}(1,\tfrac14)$
+and $S_a^{-1/4} = \operatorname{diag}(1,\tfrac12)$; the two diagonal entries
+demand $c=1$ and $c=2$ respectively, and no scalar satisfies both. A gauge
+transformation multiplies by a scalar and preserves eigenvalue \emph{ratios}; an
+exponent change alters them. Nor is there any obstruction to a fractional
+exponent: $S^{-\alpha}$ is defined for every real $\alpha$ by spectral functional
+calculus, with no determinant or polynomial structure required. What \emph{is}
+free is the \emph{split} of a fixed total weight between the two legs --- and
+that split is exactly $c$.
+\end{remark}
+
+\subsection{What the moving average actually is}
+
+Finally, the statistics. The factor $S_a$ is an exponential moving average,
+$S_t = \beta_2 S_{t-1} + \tfrac{1-\beta_2}{n} A_tA_t^\top$, and it is universally
+reasoned about via an ``effective sample size'': the Satterthwaite value
+$\nu_{\mathrm{eff}} = n(1+\beta_2)/(1-\beta_2)$, substituted into a
+Wishart distribution with that many degrees of freedom.
+
+We previously used that substitution to argue for a hard lower bound on
+$\beta_2$, on the grounds that a Wishart with too few degrees of freedom fails to
+exist. \textbf{That argument is wrong, and we retract it.} Writing $S_T = \sum_t
+w_t A_tA_t^\top = \widetilde{A}\widetilde{A}^\top$ with $\widetilde{A} =
+[\sqrt{w_1}A_1 \mid \cdots \mid \sqrt{w_T}A_T]$, the rank is $\min(m, nT)$ almost
+surely for positive weights of \emph{any} shape. The effective sample size never
+enters. At $m=4$, $n=1$, $\beta_2 = 0.1$, $T=4$ --- where the claimed bound
+predicts singularity --- the matrix is full rank in $100\%$ of $2000$ draws.
+
+What replaces the retracted claim is sharper, and it is a statement about the
+substitution rather than about $\beta_2$.
+
+\begin{proposition}{The EMA's exact law, and the cost of the ESS substitution}{ema}
+With $A_t \in \mathbb{R}^{m\times n}$ i.i.d.\ standard Gaussian and $S = \sum_t
+w_t A_tA_t^\top / n$,
+\begin{equation}
+  \mathbb{E}\,\exp\bigl(\operatorname{tr}(\Theta S)\bigr)
+  \;=\; \prod_t \det\Bigl(I - \tfrac{2w_t}{n}\Theta\Bigr)^{-n/2},
+\end{equation}
+a product of \emph{integer}-degree Wishart factors; for geometric weights it is a
+$q$-Pochhammer determinant with $q = \beta_2$. Matching the first two cumulants
+fixes $\nu_{\mathrm{eff}} = n/\sum_t w_t^2$, and thereafter
+\begin{equation}
+  \frac{\kappa_k}{\kappa_k^{\mathrm{ESS}}}
+  \;=\; \frac{\sum_t w_t^k}{\bigl(\sum_t w_t^2\bigr)^{k-1}}
+  \;=\; \frac{(1-\beta_2)(1+\beta_2)^{k-1}}{1-\beta_2^{\,k}}
+  \;\xrightarrow[\beta_2 \to 1]{}\; \frac{2^{k-1}}{k}.
+\end{equation}
+\end{proposition}
+
+Because every factor has integer degree $n$, the EMA's law is a perfectly
+legitimate positive distribution at every $\beta_2$; no positivity question
+arises for it at all. The question arises for the \emph{surrogate}, and the price
+of the surrogate is quantified above: at the published $\beta_2 = 0.9482$ the
+third cumulant is $33\%$ too small, the fourth $100\%$, the sixth $5.3\times$.
+
+\Needspace*{27\baselineskip}
+\esincludefig[width=0.9\linewidth]{figs/fig-cumulants.pdf}{FIG.\ 3}{%
+How far the effective-sample-size Wishart misses. The first two cumulants match
+by construction; from the third on, the true moving average is systematically
+heavier, by a factor tending to $2^{k-1}/k$. For any $\beta_2 \ge 0.9$ the curve
+is indistinguishable from that limit. Confirmed against Monte Carlo cumulants to
+four decimals.}
+
+There is a matching structural statement about the tail, which is what a
+condition number is actually made of. The true moment generating function has its
+pole at the \emph{largest weight}, $\theta^\ast = 1/(2(1-\beta_2))$, whereas the
+surrogate's sits at $\nu_{\mathrm{eff}}/2$. Their ratio is exactly $1+\beta_2$.
+So the surrogate's right tail decays $1.95\times$ too fast at the published
+setting, and it understates the upper spectral edge.
+
+This has a concrete consequence we can check. The effective-sample-size route
+predicts a Marchenko--Pastur ``floor'' on the condition number of $S_a$. Simulating
+the actual two-sided recursion, all six configurations we tried land
+\emph{below} it, by $0.7$--$11\%$. A floor that the measurements sit under is not a
+floor. What survives --- and it is the useful part --- is that the operating
+condition number is in the \emph{single digits}, not the $10^6$ that inverse-root
+benchmarks sweep. It should be measured, not assumed, and the fixed ten-step
+budget is provisioned for a regime the optimizer never visits.
+
+\subsection{Where positivity does bind}
+
+For completeness, the cone-theoretic statement in its correct scope. Gindikin's
+theorem says a Wishart $W_m(\nu,\Sigma)$ exists as a probability law exactly for
+$\nu$ in the \emph{Wallach set} $\{0,1,\dots,m-1\}\cup(m-1,\infty)$; off that set
+there is no such distribution. So effective-sample-size reasoning is invalid
+precisely while $\nu_{\mathrm{eff}}(T) < m-1$, which is a short and computable
+window:
+
+\begin{center}
+\begin{tabular}{lrrrr}
+\toprule
+block & $m$ & $n$ & steps until $\nu_{\mathrm{eff}} > m-1$ & steps until full rank \\
+\midrule
+square, $d = 2048$        & $2048$  & $2048$ & $1$  & $1$  \\
+GQA $4{:}1$ projection    & $2048$  & $512$  & $5$  & $4$  \\
+MLP up, $5504\times2048$  & $5504$  & $2048$ & $3$  & $3$  \\
+untied LM head            & $64000$ & $2048$ & $45$ & $32$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Two different facts about the same handful of steps, which we had previously
+fused into one: the matrix is genuinely rank-deficient until $nT \ge m$, which is
+ordinary rank counting; and the fractional-degree Wishart that the effective-sample-size
+language invokes does not exist until $\nu_{\mathrm{eff}}$ clears $m-1$, which is
+a statement about the model's vocabulary rather than about the matrix. The
+Gindikin gamma $\Gamma_m(s) = \pi^{m(m-1)/4}\prod_{j=0}^{m-1}\Gamma(s-j/2)$ is
+the normalising constant whose poles are that ladder, and its \emph{sign} gives a
+one-line witness on part of the forbidden region: $\Gamma_4(\nu/2) < 0$ for
+$\nu\in(2,3)$, and a negative normalising constant cannot normalise a positive
+measure.
+
+\begin{remark}
+A companion manuscript continues $\Gamma_m$ in the \emph{factor count} $r$ rather
+than the argument $s$, and shows that at noninteger $r$ the Wallach ray is
+replaced by a bounded band. Nothing in Shampoo or OKLS has a fractional factor
+count, so that result does not bind any current optimizer. It would bind a model
+indexed by an \emph{effective} rank --- stable rank, participation ratio ---
+rather than an ambient dimension, for which admissible exponents would be bounded
+above as well as below. We state it as the conditional it is.
+\end{remark}
+
+\section{What to measure}
+
+Five things, in increasing order of cost.
+
+\textbf{1. Log the certificate.} $\lVert\log(WSW)\rVert_\op$ per block per step,
+from the returned $W$, or its Frobenius surrogate via $-\log(1-\delta)$. Two
+matrix multiplies against $27$. Given \S\ref{sec:precision}, expect
+$\sim 5\times10^{-2}$; the open question is whether that moves the loss.
+
+\textbf{2. Log the operating condition number.} Expect single digits. It decides
+whether the iteration budget is right, and it is the cheapest diagnostic here.
+
+\textbf{3. Selective precision.} This is now the primary accuracy lever, since
+rounding dominates the algorithmic floor by two to three orders. Choose the steps
+by real mixed-precision execution with per-multiply error logging.
+
+\textbf{4. Split the residual by parity.} One small layer, one epoch of real
+gradients, form $\Sigma$ exactly, report $\lVert\Pim\Sigma\rVert_F^2 /
+\lVert\Sigma\rVert_F^2$ and the Kronecker-rank spectrum of each sector. That
+number is the ceiling on every Kronecker method there will ever be, and nobody
+has measured it on real gradients. Predictions: nonzero and material; rises with
+the rank of the input-to-error map; falls when tokens are made redundant; exactly
+zero for vector-shaped parameters.
+
+\textbf{5. Sweep the gauge at fixed total exponent.} Provably a no-op at
+$\varepsilon = 0$, so any effect isolates the ridge's symmetry breaking. For
+rectangular blocks the symmetric point is an unexamined default.
+
+\section{Summary}
+
+The derivation everyone can now do in an afternoon --- given the Kronecker
+ansatz, fit it optimally --- is genuinely commodity. The two layers around it
+are not.
+
+\emph{Below} it: the root has to be computed, and its error is exactly readable
+for the price of two matrix multiplies. Read, it says that the shipped low-precision
+kernel is a hundred to two thousand times less accurate than its own schedule
+allows, which relocates the accuracy question from step count to precision and
+retires one proposed experiment outright.
+
+\emph{Above} it: the ansatz cannot represent an orthogonal complement that is
+asymptotically half of the covariance, that vanishes for vectors, and that fills
+up exactly when a layer does associative work. No divergence and no Kronecker
+rank changes this.
+
+And underneath both, the geometry that makes the construction work is the
+geometry of positive definite matrices: congruence invariance gives the
+scale-freedom, the central kernel of the factorization gives the gauge, the
+Thompson metric gives the certificate, and the Cauchy decomposition gives the
+ceiling. That is a smaller claim than the one we set out to make, and unlike the
+one we set out to make, it is true.
+
+\esrule
+
+\subsection*{Reproduction}
+
+\begin{itemize}
+\item \verb|r1_thompson_certificate.py| --- \Cref{thm:cert} for non-commuting $W$;
+      the $\tfrac12$ as inequality; the classical log-derivative; the
+      $-\log(1-\delta)$ surrogate; the shipped kernel measured.
+\item \verb|r1b_fp16_decomposition.py| --- normaliser vs.\ rounding vs.\
+      symmetrisation; the extra-step test; operating-point runs.
+\item \verb|r2_cans_repairs.py| --- fixed points, composite log-derivative,
+      tolerance-based reach, the two-index Fréchet law, the sampled plateau, the
+      normaliser's zero at $1.000851$.
+\item \verb|r3_parity_sector.py| --- \Cref{thm:parity}; the wedge $\tfrac12$; the
+      $\Lambda^2C$ criterion; odd parts of inverses; the positivity constraint.
+\item \verb|r4_ema_law.py| --- the rank counterexample; \Cref{prop:ema} against
+      Monte Carlo; the tail; the Marchenko--Pastur comparison; the warm-up window.
+\item \verb|r5_gauge_burg.py| --- congruence invariance; the central kernel;
+      ridge breaking; warm-start gauge fixing; exponent-is-not-gauge.
+\end{itemize}
+
+Raw output is in \verb|REPAIR_TABLES.txt|. The kernel measurements use
+\verb|tilde-research/online-kl-shampoo-release| unmodified, on CUDA.
+
+\subsection*{Acknowledgement of correction}
+
+Two independent reviews of an earlier draft of this material identified the
+$\beta_2$ floor and the fractional-Kronecker-leg reading of the exponent as
+false, the backward-stability claim as misnamed, and several summary statements
+as overstated against their own tables. Those findings are incorporated here, and
+the affected claims are retracted in the text rather than in a footnote. The
+measurements in \S\ref{sec:precision} were prompted by one reviewer's observation
+that the deployed kernel never forms the final residual --- which is correct, and
+which turned out to be the most consequential detail in the package.
+
+\end{document}

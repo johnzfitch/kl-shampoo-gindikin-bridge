@@ -1,0 +1,33 @@
+# The Etch & Sketch typesetting kit is a separate project. Place a copy (or a
+# symlink) at ./etch-and-sketch to build the papers; it is not tracked here.
+/etch-and-sketch/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# LaTeX build byproducts (the .tex sources and the built .pdf are tracked)
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.bbl
+*.blg
+*.nav
+*.snm
+*.vrb
+
+# Snapshot archives of this tree
+/*.zip
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini

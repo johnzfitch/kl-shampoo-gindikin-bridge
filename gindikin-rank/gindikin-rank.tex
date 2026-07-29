@@ -1,0 +1,2676 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage{etch-math}
+\usepackage{etch-schematic}
+% definitions share the theorem/lemma counter, so no two results collide
+\makeatletter
+\@ifundefined{c@definition}{}{\let\c@definition\c@lemma \let\thedefinition\thelemma}
+\makeatother
+\usepackage{graphicx}
+
+% ---- paper-specific notation ----
+\newcommand{\Gom}{\Gamma_{\Omega}}          % Gindikin cone gamma
+\newcommand{\Gc}{\mathcal{G}}               % continued symbol: \Gc_h(r,s)
+\newcommand{\Fh}{F_h}
+\newcommand{\Zt}{\zeta_2}
+\newcommand{\Zint}{\mathbb{Z}}
+\newcommand{\Rr}{\mathbb{R}}
+\newcommand{\Cc}{\mathbb{C}}
+\newcommand{\Qq}{\mathbb{Q}}
+\newcommand{\Nn}{\mathbb{N}}
+\newcommand{\Reg}{\operatorname{Reg}}
+\newcommand{\Rm}{R}                          % shift quotient R_{r,h}
+\DeclareMathOperator{\Real}{Re}
+\DeclareMathOperator{\rank}{rank}
+
+\hypersetup{
+  pdftitle={The Barnes--Gindikin Symbol: Rank Continuation and Fractional Wallach Loci},
+  pdfauthor={John Zachary Fitch},
+  pdfsubject={Barnes double gamma functions, Gindikin gamma products, Jack polynomials},
+  pdfkeywords={Barnes gamma, symmetric cones, Bernstein--Sato polynomial, Wallach set, Jack polynomial}
+}
+
+\begin{document}
+
+\begin{center}
+\estitle{The Barnes--Gindikin Symbol:\\Rank Continuation and Fractional Wallach Loci}\\[10pt]
+{\normalsize John Zachary Fitch}\\[2pt]
+{\footnotesize\itshape \today}
+\end{center}
+
+\esrule
+
+\begin{abstract}
+\noindent
+Fix $h>0$. We define
+\begin{equation*}
+  \Gc_h(r,s)
+  \;=\;(2\pi)^{r/2+hr(r-1)/2}\,
+  \frac{B_h(s+h-rh)}{B_h(s+h)},
+\end{equation*}
+where $B_h$ is the Barnes double gamma factor with quasi-periods $1$ and $h$.
+This is a meromorphic continuation, in the factor count, of the normalized
+descending product $\prod_{j=0}^{N-1}\Gamma(s-jh)$. It specializes exactly at
+$r=N\in\Zint_{\ge0}$ and satisfies rank addition, reflection, two unit shifts,
+and reciprocity under $h\mapsto h^{-1}$. Its spectral shift quotient
+$\Rm_{r,h}(s)=h^{r}\Gamma(s/h+1)/\Gamma(s/h+1-r)$ is rational exactly for
+$r\in\Zint$ and polynomial exactly for $r\in\Zint_{\ge0}$; hence every
+Bernstein--Sato realization compatible with this shift law has nonnegative
+integral rank.
+
+We classify the entire multiplicative ambiguity preserving the functional
+equations and the integer values: it is a rank character $e^{2\pi ikr}$ times a
+periodic coboundary. For $h=p/q$ the periodic profile has period $1/q$; for
+irrational $h$ it is constant. Sectorial asymptotics determine the rank growth,
+and a uniform large-$s$ expansion gives uniqueness under ratio normalization.
+
+For the associated formal Jack--Riesz pairing, all signs are controlled by one
+cell polynomial evaluated at $rd/2$ and at $s$. At fractional rank the Wallach
+ray becomes a bounded locus. We prove chamber positivity, exact full loci and
+stabilization degrees at integral defect, and a conjugation duality
+$d\leftrightarrow4/d$.
+\end{abstract}
+
+\esrule
+
+\section{Introduction}
+
+\subsection{Rank as a Factor Count}
+
+Let $\Omega$ be an irreducible symmetric cone, the cone of squares of a Euclidean
+Jordan algebra of rank $N$ and Peirce multiplicity $d$. Its Riesz--Gindikin
+integral evaluates to a product of $N$ gamma factors whose arguments descend by
+the step $h:=d/2$:
+\begin{equation}
+  \Gom(s) \;=\; (2\pi)^{\,d\binom{N}{2}/2}\,\prod_{j=0}^{N-1}\Gamma\!\bigl(s-j\tfrac{d}{2}\bigr)
+  \;=\; (2\pi)^{\,h\binom{N}{2}}\,\prod_{j=0}^{N-1}\Gamma(s-jh),
+  \label{eq:gindikin}
+\end{equation}
+a formula of Gindikin, in the symmetric-cone form of Faraut and Kor\'anyi
+\cite{FK,Gindikin}.
+
+The integer $N$ occurs twice in \eqref{eq:gindikin}, in roles of different kinds.
+One is geometric: $N$ is the rank of a Jordan algebra, an integer bounded by the
+classification. The other is combinatorial: $N$ is the number of factors in a
+product. Every other quantity in \eqref{eq:gindikin} varies continuously; only
+the length of the product is pinned to an integer.
+
+This paper continues the second. Fix $h>0$ and let $r$ be a complex variable in
+place of the factor count. We construct a function $\Gc_h(r,s)$, meromorphic on
+$\Cc^2$, agreeing with \eqref{eq:gindikin} at every $r=N\in\Zint_{\ge0}$, and
+determine which parts of its structure survive. Throughout, $N$ denotes an integer
+rank and $r$ a complex one; no Jordan algebra is claimed to exist at nonintegral
+$r$.
+
+The problem is not continuation in $s$, which is classical --- each fixed-length
+product is already meromorphic in $s$ --- nor continuation of a
+Gindikin--Koecher gamma in a tuple of spectral parameters, treated by Ding, Gross
+and Richards \cite{DGR}. It is continuation in the length of the product, with
+the spacing $h$ held fixed.
+
+\subsection{Regularization by the Barnes Double Zeta}
+
+A product of gamma factors is the exponential of a sum of logarithms, and a sum
+whose length is to be made complex is what zeta regularization handles. Writing
+$\log\Gamma$ by the Lerch formula as a derivative of the Hurwitz zeta, the
+descending sum $\sum_{j=0}^{r-1}\log\Gamma(s-jh)$ becomes a difference of
+derivatives at $z=0$ of the Barnes double zeta $\Zt(z,a\mid 1,h)$, and that
+difference continues in $r$ without obstruction. Fixing the branch, the sign of
+the zeta derivative and the power of $2\pi$ once and for all
+(Section~\ref{sec:norm}) gives the symbol $\Gc_h(r,s)$, which we call the
+\emph{Barnes--Gindikin symbol}.
+
+The normalization is the one used for Shintani--Barnes gamma functions by
+Friedman and Ruijsenaars \cite{FR} and, over rational cones, by Tizzano and
+Winding \cite{TW,Winding}. What is new is reading the resulting function as a
+function of the factor count.
+
+\subsection{Statement of Results}
+
+\paragraph{Specialization.}
+Theorem~\ref{thm:intspec} shows
+$\Gc_h(N,s)=(2\pi)^{h\binom{N}{2}}\prod_{j=0}^{N-1}\Gamma(s-jh)$ at every
+$N\in\Zint_{\ge0}$, so \eqref{eq:gindikin} is recovered exactly. The identity is
+not a fit through sampled points but a consequence of a telescoping identity for
+the double zeta together with Lerch's theorem.
+
+\paragraph{Functional equations.}
+Section~\ref{sec:cocycle} derives four. Splitting the regularized interval at an
+interior rank produces a rank-addition cocycle,
+\begin{equation}
+  \Gc_h(r+q,\,s)\;=\;(2\pi)^{h r q}\,\Gc_h(r,s)\,\Gc_h(q,\,s-rh),
+  \label{eq:cocycle-intro}
+\end{equation}
+and the same normalization gives a reflection law
+$\Gc_h(-r,s)\,\Gc_h(r,\,s+rh)=(2\pi)^{h r^2}$ across $r=0$. Both hold as
+identities in the continuous variables, as do the two unit shifts of
+Theorem~\ref{thm:shift} and the reciprocal-step identity of
+Theorem~\ref{thm:duality}, which relates $\Gc_h$ to $\Gc_{1/h}$. These are the
+identities on which Sections~\ref{sec:term}--\ref{sec:wallach} rest.
+
+\paragraph{Termination.}
+The unit-step quotient of $\Gc_h$ in $s$ is the single gamma ratio
+$\Rm_{r,h}(s)=h^r\,\Gamma(s/h+1)/\Gamma(s/h+1-r)$. Theorem~\ref{thm:term} shows
+it is rational in $s$ if and only if $r\in\Zint$, polynomial if and only if
+$r\in\Zint_{\ge0}$, and reciprocal-polynomial at negative integers, while
+nonintegral $r$ leaves two infinite arithmetic progressions of poles and zeros
+that never finish cancelling. Termination in $s$ is a faithful detector of
+integrality of the rank.
+
+\paragraph{Obstruction.}
+For a Jordan determinant of rank $N$ and multiplicity $d$ the Bernstein--Sato
+polynomial is $b(s)=\prod_{j=0}^{N-1}(s+1+j\tfrac{d}{2})$, of degree $N$
+\cite{FK,Kimura}. \Cref{prop:bernstein} converts termination into nonexistence:
+a Bernstein--Sato polynomial compatible with the shift law, in the precise affine
+sense of \eqref{eq:affinecompat}, forces the rank to be a nonnegative integer.
+Negative integral ranks are excluded along with the nonintegral ones. The symbol exists analytically at every complex rank;
+what fails to exist off the lattice is such a finite-dimensional determinant
+carrier behind it. Proposition~\ref{prop:sextonion} computes the $b$-function of
+a degenerate cubic norm, that of the split-sextonion algebra $H_3(\mathbb{S})$,
+and obtains the multiplicity-four value, so that carrier does not realize the
+formal step $d=6$.
+
+\paragraph{Ambiguity.}
+\Cref{lem:coclass} classifies entire additive cocycles: every one is a coboundary
+$\varphi(s)-\varphi(s-rh)$. \Cref{thm:ambiguity} then determines the whole family
+compatible with the two exponentiated unit shifts: a rank character $e^{2\pi ikr}$
+times a coboundary of a profile periodic under both shifts. For $h=p/q$ the
+profile ranges over the entire functions of period $1/q$; for irrational $h$ it is
+constant, so only the characters remain, and a fixed logarithmic lift is rigid.
+\Cref{prop:cbtype} computes the exponential type of the periodic part in the
+interpolation variable, exactly $2\pi p$.
+\Cref{prop:growth} places $\Gc_h$ itself outside the order-one growth
+class to which Carlson-type theorems apply, and \Cref{bcor:ratio} closes
+uniqueness relative to an asymptotic normalization in $s$. We therefore claim
+canonicity relative to the stated axioms, and do not claim a unique continuation.
+
+\paragraph{Positivity.}
+Section~\ref{sec:wallach} studies the associated formal Jack--Riesz pairing. At
+positive nonintegral rank its continuous positivity component is a bounded band
+rather than the classical unbounded Wallach ray, and a single lattice polynomial
+evaluated at two points controls the whole computation.
+
+\paragraph{The two halves.}
+The two parts of the paper address distinct realizability questions. The
+Bernstein--Sato quotient shows that a compatible finite-dimensional polynomial
+determinant model can occur only at nonnegative integral rank. The formal
+Jack--Riesz pairing shows that positivity is weaker: at fractional rank it
+persists on explicit intervals and isolated points. Integrality is therefore
+detected by polynomial termination, not by positivity alone.
+
+\subsection{Relation to Earlier Work}
+
+Zeta-regularized products, Barnes multiple gamma functions, cone-indexed
+multiple gamma functions, and their cocycle-type functional equations are all
+established \cite{Barnes,FR,TW,Winding,PerezMarco}. To our knowledge, however,
+the continuation of the \emph{number of Gindikin factors} away from the integer
+cone rank, with the Peirce step held fixed, has not appeared. The $b$-function
+normalization we use is the classical one of Faraut--Kor\'anyi together with the
+prehomogeneous classification of Kimura, cited precisely where used.
+
+\subsection{Organization}
+
+Section~\ref{sec:norm} fixes the normalization and the branch conventions.
+Section~\ref{sec:intspec} proves specialization at integer rank.
+Section~\ref{sec:cocycle} derives the functional equations: rank addition,
+reflection, the two unit shifts and the reciprocal-step identity.
+Section~\ref{sec:term} introduces the shift quotient and proves termination.
+Section~\ref{sec:bernstein} states the Bernstein--Sato obstruction and computes
+the $b$-function of a degenerate cubic norm. Section~\ref{sec:uniqueness}
+determines the coboundary ambiguity and the growth class.
+Section~\ref{sec:wallach} treats positivity of the Jack--Riesz pairing at
+nonintegral rank, closing with a duality exchanging the steps $d$ and $4/d$.
+
+\section{The Barnes--Gindikin Symbol}
+\label{sec:norm}
+
+Everything downstream is stated relative to a single fixed choice of Barnes double zeta function, branch, and regularization. We fix it here and never
+vary it. The choice is the Shintani--Barnes convention of Friedman and
+Ruijsenaars \cite{FR}, cross-checked against the rational-cone conventions of
+Tizzano--Winding \cite{TW}; nothing in the construction is left to an invisible
+normalization factor.
+
+\subsection{The Double Zeta and its Regularized Logarithm}
+
+\begin{definition}[Barnes double zeta and its regularized log-gamma]
+\label{def:barnes}
+For a step $h>0$ and $\Real(a)>0$, set
+\begin{equation}
+  \Zt(z,a\mid 1,h) \;=\; \sum_{m,n\ge 0}(a+m+nh)^{-z},
+  \qquad \Real(z)>2,
+  \label{eq:doublezeta}
+\end{equation}
+with the principal logarithm in every complex power. The sum continues
+meromorphically in $z$ to all of $\Cc$ for each fixed $a$ with $\Real(a)>0$, and
+continues in $a$ along paths avoiding the lattice $-(\Zint_{\ge0}+h\Zint_{\ge0})$;
+for general complex $z$ the powers have branch points there, so the continuation
+in $a$ is single-valued on the cut plane, or on the universal cover of its
+complement, rather than meromorphic on $\Cc$. What becomes meromorphic after
+exponentiation is the symbol of \Cref{def:symbol}. Write
+\begin{equation}
+  \Fh(a) \;=\; \left.\partial_z\,\Zt(z,a\mid 1,h)\right|_{z=0}.
+  \label{eq:Fdef}
+\end{equation}
+\end{definition}
+
+The single-variable analogue of \eqref{eq:Fdef} is the Lerch evaluation of
+$\log\Gamma$: for the Hurwitz zeta $\zeta_H(z,a)=\sum_{m\ge 0}(a+m)^{-z}$,
+\begin{equation}
+  \partial_z\,\zeta_H(z,a)\big|_{z=0} \;=\; \log\Gamma(a)-\tfrac12\log(2\pi).
+  \label{eq:lerch}
+\end{equation}
+The double zeta \eqref{eq:doublezeta} is built to make $\Fh$ the two-index
+analogue, and the regularized descending product is defined through it.
+
+\subsection{Definition and Branch Conventions}
+
+\begin{definition}[The Barnes--Gindikin symbol]
+\label{def:symbol}
+The regularized descending interval attached to a rank $r$ and shift $s$ is
+\begin{equation}
+  \Reg\sum_{j=0}^{r-1}\log\Gamma(s-jh)
+  \;:=\;
+  \Fh(s+h-rh)-\Fh(s+h)+\tfrac{r}{2}\log(2\pi),
+  \label{eq:reginterval}
+\end{equation}
+The symbol itself is built from two ingredients, each single-valued. The
+\emph{Barnes factor} is
+\begin{equation}
+  B_h(a)\;=\;\exp\Fh(a),
+  \qquad \Real a>0,
+  \label{eq:barnesfactor}
+\end{equation}
+with its standard meromorphic continuation in $a$, and the \emph{cone exponent}
+is
+\begin{equation}
+  A_h(r)\;=\;\frac r2+\frac{h\,r(r-1)}{2}.
+  \label{eq:coneexponent}
+\end{equation}
+
+\begin{equation}
+  \boxed{\;
+  \Gc_h(r,s)\;=\;(2\pi)^{A_h(r)}\,
+  \frac{B_h(s+h-rh)}{B_h(s+h)}\;}
+  \label{eq:symbol}
+\end{equation}
+
+Then $\Gc_h$ is meromorphic on $\Cc^2$; no branch data are attached to it,
+because none are needed. Its \emph{logarithm} is the only multivalued object in
+sight, and on any simply connected open set avoiding the divisor a lift is
+\begin{equation}
+  \log\Gc_h(r,s)
+  \;=\;
+  \Fh(s+h-rh)-\Fh(s+h)+A_h(r)\log(2\pi).
+  \label{eq:logG}
+\end{equation}
+Every functional equation below is a global identity of meromorphic functions;
+its logarithmic version is read on a common local lift.
+\end{definition}
+
+The two terms of $A_h$ are kept separate and named: $\tfrac r2\log(2\pi)$ is the
+Lerch constant of \eqref{eq:lerch} summed along the interval, and
+$\tfrac{hr(r-1)}{2}\log(2\pi)$ is the cone prefactor matching the $(2\pi)$-power
+of the Gindikin product \eqref{eq:gindikin}.
+
+\begin{remark}
+Reduction of a double zeta to a Barnes gamma can in general carry an additive
+polynomial in the logarithm \cite[Prop.~3.2]{FR}; fixing all three components of
+\eqref{eq:logG} explicitly, rather than absorbing them into an overall constant,
+is what lets the cocycle and reflection laws below close exactly.
+\end{remark}
+
+\section{Specialization at Integer Rank}
+\label{sec:intspec}
+
+The continuation has the following exact specialization, obtained directly from
+the difference equation of the double zeta together with the Lerch formula.
+
+\subsection{A Telescoping Identity}
+
+\begin{theorem}{Integer specialization}{intspec}
+For every nonnegative integer $N$,
+\begin{equation}
+  \Gc_h(N,s)\;=\;(2\pi)^{\,h N(N-1)/2}\,\prod_{j=0}^{N-1}\Gamma(s-jh).
+  \label{eq:intspec}
+\end{equation}
+In particular $\Gc_h$ reproduces the Gindikin product \eqref{eq:gindikin} on the
+nonnegative integers, with the empty product giving $\Gc_h(0,s)=1$.
+\end{theorem}
+
+\begin{proof}[Proof of \Cref{thm:intspec}]
+The argument is a telescoping reduction followed by a single analytic input.
+
+\step{telescoping the double zeta}
+Shifting the index $n\mapsto n+1$ in \eqref{eq:doublezeta} removes the row
+$n=0$, so in the region of absolute convergence
+\begin{equation}
+  \Zt(z,a\mid 1,h)-\Zt(z,a+h\mid 1,h)\;=\;\sum_{m\ge 0}(a+m)^{-z}\;=\;\zeta_H(z,a),
+  \label{eq:telescope-one}
+\end{equation}
+and both sides continue meromorphically in $z$, so \eqref{eq:telescope-one}
+persists by analytic continuation. Iterating it $N$ times gives
+\begin{equation}
+  \Zt(z,a\mid 1,h)-\Zt(z,a+Nh\mid 1,h)
+  \;=\;\sum_{k=0}^{N-1}\zeta_H(z,a+kh).
+  \label{eq:telescope-N}
+\end{equation}
+
+\step{differentiating at zero}
+Apply $\partial_z|_{z=0}$ to \eqref{eq:telescope-N} and use the Lerch
+formula~\eqref{eq:lerch} on each summand:
+\begin{equation}
+  \Fh(a)-\Fh(a+Nh)
+  \;=\;\sum_{k=0}^{N-1}\Bigl(\log\Gamma(a+kh)-\tfrac12\log(2\pi)\Bigr).
+  \label{eq:diffzero}
+\end{equation}
+
+\step{substitution and assembly}
+Put $a=s+h-Nh$, so that $a+Nh=s+h$ and, as $k$ runs from $0$ to $N-1$, the
+arguments $a+kh=s-(N-1-k)h$ run through $\{s-jh:0\le j\le N-1\}$. Then
+\eqref{eq:diffzero} reads
+\begin{equation*}
+  \Fh(s+h-Nh)-\Fh(s+h)
+  \;=\;\sum_{j=0}^{N-1}\log\Gamma(s-jh)\;-\;\tfrac{N}{2}\log(2\pi).
+\end{equation*}
+Substituting this into the definition~\eqref{eq:logG} at $r=N$, the
+$-\tfrac{N}{2}\log(2\pi)$ cancels the Lerch term $+\tfrac{N}{2}\log(2\pi)$ and
+leaves
+\begin{equation*}
+  \log\Gc_h(N,s)
+  \;=\;\sum_{j=0}^{N-1}\log\Gamma(s-jh)\;+\;\tfrac{h N(N-1)}{2}\log(2\pi),
+\end{equation*}
+which is \eqref{eq:intspec} after exponentiation. The Lerch step
+\eqref{eq:lerch} is the classical analytic input; the telescoping
+\eqref{eq:telescope-one}--\eqref{eq:telescope-N} is an exact identity, and the
+general finite $N$ follows by the same cancellation.
+\end{proof}
+
+\begin{remark}
+The proof isolates where continuity in $r$ comes from: the left-hand side of
+\eqref{eq:diffzero} is $\Fh(s+h-rh)-\Fh(s+h)$ with $r=N$, and that expression is
+already meromorphic in a \emph{complex} $r$. Integer specialization is the
+statement that on the integers this analytic object coincides with the finite
+product; the content of the paper is what the same object does between the
+integers.
+\end{remark}
+
+\section{Functional Equations}
+\label{sec:cocycle}
+
+The structural core of the construction is a pair of functional equations. They
+are not asymptotic, and they are not inferred from matching the symbol at
+integer ranks: they are exact identities of the regularized
+interval~\eqref{eq:logG}, holding for all complex $(r,q,s)$ on the principal
+sheet. The mechanism is a single observation --- that a descending product of
+gamma factors can be cut at an interior point, rendered in
+Figure~\ref{fig:split}.
+
+\subsection{Rank Addition and Reflection}
+
+\begin{theorem}{Rank addition and reflection}{cocycle}
+The Barnes--Gindikin symbol satisfies, for all $r,q,s\in\Cc$,
+\begin{align}
+  \Gc_h(r+q,\,s)&\;=\;(2\pi)^{\,h r q}\,\Gc_h(r,s)\,\Gc_h(q,\,s-rh),
+  \label{eq:cocycle}\\[2pt]
+  \Gc_h(-r,\,s)\,\Gc_h(r,\,s+rh)&\;=\;(2\pi)^{\,h r^2}.
+  \label{eq:reflection}
+\end{align}
+Both are identities of the normalization~\eqref{eq:logG}, valid on the
+principal branch, and neither is a consequence of integer specialization.
+\end{theorem}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics{figs/fig1-cocycle-split.pdf}
+\caption{The cocycle is an interval split. The descending gamma arguments of
+$\Gc_h(r{+}q,s)$ break at the cut $s-rh$ into the $r$ factors of $\Gc_h(r,s)$
+and the $q$ factors of $\Gc_h(q,s-rh)$. The shift $s\mapsto s-rh$ in the second
+symbol is exactly the position of the cut, and the mismatch in the
+$(2\pi)$-bookkeeping across the cut is the cross-term $(2\pi)^{hrq}$.}
+\label{fig:split}
+\end{figure}
+
+\begin{proof}[Proof of \Cref{thm:cocycle}]
+Write $B=B_h$. The Barnes ratio of \eqref{eq:symbol} telescopes:
+\begin{equation}
+  \frac{B(s+h-(r+q)h)}{B(s+h)}
+  \;=\;
+  \frac{B(s+h-rh)}{B(s+h)}\cdot
+  \frac{B\bigl((s-rh)+h-qh\bigr)}{B\bigl((s-rh)+h\bigr)} ,
+  \label{eq:telescoperatio}
+\end{equation}
+the second quotient being exactly the one occurring in $\Gc_h(q,s-rh)$. For the
+prefactor, $A_h$ of \eqref{eq:coneexponent} satisfies
+\begin{equation}
+  A_h(r+q)-A_h(r)-A_h(q)\;=\;h\,rq,
+  \label{eq:Aadd}
+\end{equation}
+since the linear part of $A_h$ is additive and
+$\tfrac h2\bigl[(r+q)^2-(r+q)-r^2+r-q^2+q\bigr]=hrq$. Multiplying
+\eqref{eq:telescoperatio} by $(2\pi)^{A_h(r+q)}$ and inserting \eqref{eq:Aadd}
+gives \eqref{eq:cocycle}.
+
+For the reflection, put $q=-r$ in \eqref{eq:cocycle}. Then
+$\Gc_h(0,s)=1$ directly from \eqref{eq:symbol}, so
+$1=(2\pi)^{-hr^{2}}\Gc_h(r,s)\Gc_h(-r,s-rh)$, which is
+\eqref{eq:reflection}.
+
+Both identities are identities of meromorphic functions on $\Cc^{2}$; no
+logarithm is taken, so no branch is chosen. Their logarithmic forms hold on any
+common simply connected lift.
+\end{proof}
+
+\subsection{The Two Unit Shifts}
+
+\begin{theorem}{The two unit shifts}{shift}
+For all $r,s$ on the principal sheet,
+\begin{align}
+  \frac{\Gc_h(r,s+1)}{\Gc_h(r,s)}
+  &\;=\;\Rm_{r,h}(s),
+  \qquad
+  \Rm_{r,h}(s)\;:=\;h^{\,r}\,
+  \frac{\Gamma\!\bigl(\tfrac{s}{h}+1\bigr)}{\Gamma\!\bigl(\tfrac{s}{h}+1-r\bigr)},
+  \label{eq:rankmeter}\\[2pt]
+  \frac{\Gc_h(r+1,s)}{\Gc_h(r,s)}
+  &\;=\;(2\pi)^{\,hr}\,\Gamma(s-rh).
+  \label{eq:rshift}
+\end{align}
+The two are compatible: $\Rm_{r+1,h}(s)/\Rm_{r,h}(s)=s-rh$.
+\end{theorem}
+
+\begin{proof}[Proof of \Cref{thm:shift}]
+Deleting the row $m=0$ from \eqref{eq:doublezeta} and rescaling the remaining
+lattice by $h$ gives the second difference equation of the double zeta,
+\begin{equation}
+  \Zt(z,a\mid 1,h)-\Zt(z,a+1\mid 1,h)
+  \;=\;\sum_{n\ge 0}(a+nh)^{-z}
+  \;=\;h^{-z}\,\zeta_H\!\bigl(z,\tfrac{a}{h}\bigr).
+  \label{eq:mdiff}
+\end{equation}
+Differentiating at $z=0$ and using $\zeta_H(0,x)=\tfrac12-x$ together with the
+Lerch formula~\eqref{eq:lerch},
+\begin{equation}
+  \Fh(a)-\Fh(a+1)
+  \;=\;\log\Gamma\!\bigl(\tfrac{a}{h}\bigr)-\tfrac12\log(2\pi)
+  +\Bigl(\tfrac{a}{h}-\tfrac12\Bigr)\log h .
+  \label{eq:Fdiff}
+\end{equation}
+Apply \eqref{eq:Fdiff} at the two endpoints $a_1=s+h-rh$ and $a_2=s+h$ of
+\eqref{eq:logG}. The prefactor $A(r)\log(2\pi)$ does not depend on $s$ and
+cancels, the two Lerch constants cancel against each other, and the $\log h$
+terms combine to $(a_2-a_1)h^{-1}\log h=r\log h$. What remains is
+\begin{equation*}
+  \log\Gc_h(r,s+1)-\log\Gc_h(r,s)
+  \;=\;\log\frac{\Gamma\bigl(\tfrac{s}{h}+1\bigr)}{\Gamma\bigl(\tfrac{s}{h}+1-r\bigr)}
+  +r\log h,
+\end{equation*}
+which is \eqref{eq:rankmeter}. For \eqref{eq:rshift}, put $q=1$ in the
+cocycle~\eqref{eq:cocycle} and use $\Gc_h(1,x)=\Gamma(x)$ from
+\Cref{thm:intspec}. The compatibility relation follows from
+$\Gamma(x+1)=x\Gamma(x)$ with $x=\tfrac{s}{h}-r$.
+\end{proof}
+
+We call $\Rm_{r,h}$ the \emph{shift quotient}. It is not an auxiliary construction:
+by \eqref{eq:rankmeter} it \emph{is} the unit-step quotient of the symbol in the
+spectral variable, so any realization of $\Gc_h$ by a shift-invariant model must
+reproduce it. Sections~\ref{sec:term} and~\ref{sec:bernstein} exploit exactly
+that. The compatibility relation is a discrete zero-curvature condition: the
+$r$-update and the $s$-update commute, which is the local counterpart of the
+cocycle.
+
+A third functional equation relates the symbol at reciprocal steps. It is not a
+consequence of the cocycle, and it couples different values of $h$.
+
+\subsection{Reciprocal Steps}
+
+\begin{theorem}{Reciprocal steps}{duality}
+Write $Q_h(a)=\Zt(0,a\mid 1,h)=\dfrac{a^{2}}{2h}-\dfrac{(1+h)a}{2h}
++\dfrac{h^{2}+3h+1}{12h}$. Then
+\begin{equation}
+  \Fh(a)\;=\;F_{1/h}\!\bigl(\tfrac{a}{h}\bigr)-\log h\cdot Q_h(a),
+  \label{eq:Fduality}
+\end{equation}
+and consequently
+\begin{equation}
+  \Gc_h(r,s)\;=\;(2\pi)^{(1-h)r}\;
+  h^{\,rs+\frac{r(h-1)}{2}-\frac{h r^{2}}{2}}\;
+  \Gc_{1/h}\!\bigl(hr,\;\tfrac{s}{h}+1-\tfrac1h\bigr),
+  \label{eq:Gduality}
+\end{equation}
+the powers of $h>0$ being taken with the real logarithm and the remaining
+variables on the principal germ.
+\end{theorem}
+
+\begin{proof}[Proof of \Cref{thm:duality}]
+Every lattice point of \eqref{eq:doublezeta} factors as
+$a+m+nh=h\bigl(\tfrac{a}{h}+\tfrac{m}{h}+n\bigr)$, so
+$\Zt(z,a\mid1,h)=h^{-z}\,\Zt\bigl(z,\tfrac{a}{h}\mid \tfrac1h,1\bigr)$, and
+$\Zt$ is symmetric in its two quasi-periods. Evaluating at $z=0$ gives
+$Q_h(a)=\Zt(0,\tfrac{a}{h}\mid1,\tfrac1h)$, and differentiating at $z=0$ gives
+\eqref{eq:Fduality}. Substituting \eqref{eq:Fduality} at the two endpoints of
+\eqref{eq:logG}, matching $\tfrac{s}{h}+1$ against the upper endpoint of the
+reciprocal symbol and $\tfrac{s}{h}+1-r$ against its lower endpoint, identifies
+the reciprocal rank as $hr$ and the reciprocal shift as $\tfrac{s}{h}+1-\tfrac1h$;
+collecting the residual $Q_h$ difference and the prefactor exponents gives the
+elementary cofactor in \eqref{eq:Gduality}.
+\end{proof}
+
+\begin{remark}
+\label{rem:duality-scope}
+Reciprocity couples the $h$ and $1/h$ columns but does not by itself remove any
+ambiguity. Writing $h=p/q$ in lowest terms, the fundamental profiles of
+Section~\ref{sec:uniqueness} transform covariantly: at
+$u=\tfrac{s}{h}+1-\tfrac1h$ one has $2\pi p\,u=2\pi q\,s+2\pi(p-q)$ with
+$p-q\in\Zint$, so a profile of period $1/q$ at step $h$ is carried to a profile
+of period $1/p$ at step $1/h$, and the associated deformations correspond under
+\eqref{eq:Gduality}. Reciprocity is therefore additional structure, not an
+additional constraint on continuations.
+\end{remark}
+
+
+\section{The Shift Quotient and Termination}
+\label{sec:term}
+
+The Barnes--Gindikin symbol is transcendental in $s$ for most $r$, and rational
+in $s$ for a few. This section pins down exactly which: the continuation
+collapses to a rational function of $s$ precisely at the integer ranks. We isolate the effect in a
+single shift quotient.
+
+The object to examine is the shift quotient $\Rm_{r,h}$ of \eqref{eq:rankmeter},
+which \Cref{thm:shift} identifies as the unit-step quotient of $\Gc_h$ in $s$.
+The mechanism behind the dichotomy proved below is a competition between two
+lattices of poles and zeros, shown in Figure~\ref{fig:divisor}.
+The shift quotient is the falling-factorial content of the Gindikin product: at a
+nonnegative integer $r=N$ the gamma ratio is the descending factorial
+$(\tfrac{s}{h})(\tfrac{s}{h}-1)\cdots(\tfrac{s}{h}-N+1)$, and the prefactor
+$h^{N}$ clears denominators to give $\prod_{j=0}^{N-1}(s-jh)$ --- exactly the
+product of arguments carried by $\Gc_h(N,s)$ in \eqref{eq:intspec}, stripped of
+its gamma envelope. It is the piece a genuine determinant would have to
+reproduce, and Section~\ref{sec:bernstein} uses it in that role. Its virtue here
+is that its analytic type in $s$ --- rational or not --- is a clean detector.
+
+\subsection{Rationality and Polynomiality}
+
+\begin{theorem}{Rationality of the shift quotient}{term}
+Fix $h>0$. The shift quotient $\Rm_{r,h}$ is a rational function of $s$ if and
+only if $r\in\Zint$, and a polynomial in $s$ if and only if $r\in\Zint_{\ge 0}$.
+Explicitly, for $N\in\Zint_{\ge 0}$,
+\begin{equation}
+  \Rm_{N,h}(s)\;=\;\prod_{j=0}^{N-1}(s-jh),
+  \qquad
+  \Rm_{-N,h}(s)\;=\;\frac{1}{\displaystyle\prod_{k=1}^{N}(s+kh)}\quad(N\ge 1),
+  \label{eq:term-explicit}
+\end{equation}
+so negative integers give the reciprocal-polynomial branch. For $r\notin\Zint$,
+$\Rm_{r,h}$ is transcendental in $s$: it has infinitely many poles and
+infinitely many zeros.
+\end{theorem}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics{figs/fig2-divisor-cancellation.pdf}
+\caption{Termination is divisor cancellation. The shift quotient $\Rm_{r,h}$ carries a
+pole lattice, at $-h,-2h,\dots$ from the numerator, and a zero lattice, at
+$h(r{-}1),h(r{-}2),\dots$ from the reciprocal denominator. At integer $r$ the
+two share the grid $h\Zint$, the negative tails coincide and cancel, and
+finitely many zeros survive, so $\Rm_{r,h}$ is a polynomial when
+$r\in\Zint_{\ge0}$ and reciprocal-polynomial when $r$ is a negative integer. At nonintegral $r$
+the zero lattice sits on a different coset of $h\Zint$, the tails interleave
+without cancelling, and infinitely many poles and zeros remain.}
+\label{fig:divisor}
+\end{figure}
+
+\begin{proof}[Proof of \Cref{thm:term}]
+The prefactor $h^{r}$ is a nonzero constant in $s$ and affects neither
+rationality nor the divisor, so we argue with the gamma ratio.
+
+\step{the integer branches}
+For $r=N\ge 0$, repeated application of $\Gamma(x+1)=x\,\Gamma(x)$ gives
+$\Gamma(\tfrac{s}{h}+1)/\Gamma(\tfrac{s}{h}+1-N)=\prod_{j=0}^{N-1}(\tfrac{s}{h}-j)$,
+and multiplying by $h^N$ yields the left identity of \eqref{eq:term-explicit}, a
+polynomial of degree $N$ (the empty product at $N=0$ being $1$). For $r=-N$ with
+$N\ge 1$, the recurrence in the other direction gives
+$\Gamma(\tfrac{s}{h}+1)/\Gamma(\tfrac{s}{h}+1+N)=1/\prod_{k=1}^{N}(\tfrac{s}{h}+k)$,
+and multiplying by $h^{-N}$ yields the right identity: rational, and
+reciprocal-polynomial, but not a polynomial.
+
+\step{the converse, by divisor}
+Write $x=s/h$. The numerator $\Gamma(x+1)$ contributes poles of $\Rm_{r,h}$ at
+$x=-1,-2,-3,\dots$, i.e.\ at $s\in\{-h,-2h,-3h,\dots\}$. The reciprocal
+denominator $1/\Gamma(x+1-r)$ contributes zeros at $x+1-r=0,-1,-2,\dots$, i.e.\
+at $s\in\{h(r-1),h(r-2),h(r-3),\dots\}$. These are two arithmetic progressions
+with common difference $h$: the poles lie on the coset $h\Zint$, the zeros on the
+coset $h(r-1)+h\Zint$. The two cosets coincide exactly when $r-1\in\Zint$, that
+is when $r\in\Zint$; then the deep-negative tails of the two progressions agree
+term for term and cancel, leaving only finitely many uncancelled points ---
+which \Cref{thm:term}'s integer branches identify. When $r\notin\Zint$ the two
+cosets are disjoint, so no pole meets any zero; both progressions survive in
+full, and $\Rm_{r,h}$ has infinitely many poles and zeros. A nonzero rational
+function on the Riemann sphere has only finitely many of each, so $\Rm_{r,h}$ is
+not rational. This is a statement about the whole meromorphic function, not about
+a finite sample of values.
+\end{proof}
+
+
+\section{A Bernstein--Sato Obstruction}
+\label{sec:bernstein}
+
+\subsection{The $b$-Function of a Jordan Determinant}
+\label{sec:bfunction}
+
+The symbol $\Gc_h(r,s)$ exists, as an analytic object, at every complex rank,
+and so does its shift quotient. The termination theorem says that the shift
+quotient is rational only at integral rank and polynomial only at nonnegative
+integral rank. This section draws the structural consequence: a nonintegral rank
+cannot be the rank of a \emph{determinant}, in a sense made precise through the
+theory of Bernstein--Sato $b$-functions. The result is a no-go, and we state its
+scope carefully --- it concerns finite-dimensional reductive prehomogeneous
+carriers, and the general Bernstein--Sato computation for a degenerate cubic
+remains open (Remark~\ref{rem:bs-open}).
+
+For a simple Euclidean Jordan algebra of rank $r$ and Peirce multiplicity $d$,
+the determinant $\Delta$ is a relative invariant of the structure group, and its
+Bernstein--Sato identity is classical \cite[Prop.~VII.1.4]{FK}: writing the
+identity with the standard exponent $s+1$ on the input,
+\begin{equation}
+  \Delta^{*}(\partial)\,\Delta^{s+1}\;=\;b(s)\,\Delta^{s},
+  \qquad
+  b(s)\;=\;\prod_{j=0}^{r-1}\Bigl(s+1+j\tfrac{d}{2}\Bigr).
+  \label{eq:bfunction}
+\end{equation}
+The $b$-function is a polynomial of degree exactly $r$, its roots the arithmetic
+progression $-1,\,-1-\tfrac{d}{2},\,\dots,\,-1-(r-1)\tfrac{d}{2}$. For the Albert
+algebra $(r,d)=(3,8)$ this is $(s+1)(s+5)(s+9)$, the entry recorded in Kimura's
+classification of the exceptional $27$-dimensional determinant
+\cite[Prop.~2.22, entry (27)]{Kimura}; the formal step $d=6$ at $r=3$ would give
+$(s+1)(s+4)(s+7)$. The step $\tfrac{d}{2}=h$ of the $b$-function's roots is the
+same step that governs the shift quotient's divisor, and the coincidence is exact
+rather than approximate: comparing \eqref{eq:bfunction} with the integer
+specialization $\Rm_{N,h}(u)=\prod_{j=0}^{N-1}(u-jh)$ of \Cref{thm:term} at
+$u=-s-1$ gives
+\begin{equation}
+  b(s)\;=\;(-1)^{N}\,\Rm_{N,h}(-s-1)
+  \qquad (N\in\Zint_{\ge0}).
+  \label{eq:b-is-shift}
+\end{equation}
+The classical $b$-function is thus the shift quotient itself, read backwards
+through the affine substitution $u=-s-1$. That identification is what makes the
+compatibility hypothesis of \Cref{prop:bernstein} below a description of the
+classical situation rather than an invented one.
+
+\subsection{Polynomiality Forces Nonnegative Integral Rank}
+
+The obstruction is best stated as a statement about the shift quotient alone,
+with no auxiliary notion of carrier. Any realization compatible with the shift
+law is then covered by a single corollary, and nothing is assumed that makes the
+conclusion automatic.
+
+\begin{proposition}{Polynomial Bernstein quotients force nonnegative integral rank}{bernstein}
+Fix $h>0$ and $r\in\Cc$. Suppose there are a nonzero polynomial
+$b\in\Cc[u]$ and constants $a,c\in\Cc^{\times}$, $\beta\in\Cc$, with
+\begin{equation}
+  b(u)\;=\;c\,\Rm_{r,h}(au+\beta)
+  \label{eq:affinecompat}
+\end{equation}
+as meromorphic functions of $u$. Then $r=N\in\Zint_{\ge0}$ and $\deg b=N$.
+\end{proposition}
+
+\begin{proof}[Proof of \Cref{prop:bernstein}]
+A nondegenerate affine substitution $u\mapsto au+\beta$ with $a\ne0$ and
+multiplication by $c\ne0$ are invertible operations on meromorphic functions and
+preserve both polynomiality and degree. So \eqref{eq:affinecompat} holds for some
+polynomial $b$ if and only if $\Rm_{r,h}$ is itself a polynomial, and then
+$\deg b=\deg\Rm_{r,h}$.
+
+If $r\notin\Zint$, \Cref{thm:term} shows that $\Rm_{r,h}$ has infinitely many
+poles, so it is not rational, let alone polynomial. If $r=-N$ with
+$N\in\Zint_{>0}$, then by \eqref{eq:rankmeter}
+\begin{equation*}
+  \Rm_{-N,h}(s)
+  =h^{-N}\frac{\Gamma(s/h+1)}{\Gamma(s/h+1+N)}
+  =\frac{1}{\prod_{j=1}^{N}(s+jh)},
+\end{equation*}
+which has $N\ge1$ poles and is not polynomial. Hence $r=N\in\Zint_{\ge0}$, and in
+that case $\Rm_{N,h}(s)=\prod_{j=0}^{N-1}(s-jh)$ has degree $N$.
+\end{proof}
+
+\begin{corollary}
+\label{cor:carrier}
+Let $f$ be a polynomial determinant, or more generally a relative invariant of a
+prehomogeneous vector space, whose Bernstein--Sato polynomial $b_f$ is compatible
+with the Barnes--Gindikin shift quotient in the sense of \eqref{eq:affinecompat}
+for some $r$. Then $r$ is a nonnegative integer, and $\deg b_f=r$.
+\end{corollary}
+
+The hypothesis is not vacuous and not tailored: by \eqref{eq:b-is-shift} the
+classical Jordan determinant of a rank-$N$ simple Euclidean Jordan algebra
+saturates \eqref{eq:affinecompat} exactly, with $a=-1$, $\beta=-1$ and
+$c=(-1)^{N}$. What \Cref{prop:bernstein} adds is that no other value of $r$ can
+do so. Both directions of the integer condition are used: nonintegral $r$ is
+excluded by the infinitude of the divisor, and negative integral $r$ is excluded
+because the quotient inverts to a product of linear forms.
+
+Three limits of the statement should be recorded. It concerns polynomial
+Bernstein--Sato data, so it says nothing about realizations by unbounded
+operators, by quotient or GNS constructions, or by non-polynomial invariants. It
+is a statement about the \emph{formal} rank appearing in the shift law, not about
+any dimension or rank of an underlying algebra. And it does not assert that
+nonintegral rank is meaningless: the positivity census of
+Section~\ref{sec:wallach} finds a genuine positive-semidefinite form at fractional
+rank, which a quotient construction may well organize --- just not one with a
+polynomial determinant.
+
+\begin{remark}[What remains open]
+\label{rem:bs-open}
+The obstruction above routes through termination and the classical
+prehomogeneous $b$-function, both of which are theorems. It does \emph{not}
+include a from-scratch Bernstein--Sato computation for a degenerate cubic. The
+split-sextonion Jordan algebra $H_3(\mathbb{S})$ is the natural test: a
+$21$-dimensional carrier of structural rank $3$ whose cubic norm is degenerate.
+The radical of its polarized cubic is the six-dimensional ideal
+$A_3(\mathbb{H}^{\perp})$; equivalently, the cubic factors through the
+fifteen-dimensional semisimple quotient. That carrier distinguishes structural
+rank from formal multiplicity, and for it the $b$-function can be computed
+outright. The computation is next, in two steps: a general lemma about
+irrelevant variables, then the application.
+\end{remark}
+
+\subsection{A Degenerate Cubic Norm}
+
+\begin{boxedlemma}{Adjoining irrelevant variables does not change the $b$-function}{dummy}
+Let $g\in\Cc[x_1,\dots,x_m]\setminus\{0\}$ and regard it as an element
+$f(x,y)=g(x)$ of $\Cc[x_1,\dots,x_m,y_1,\dots,y_n]$. Then $b_f=b_g$.
+\end{boxedlemma}
+
+\begin{proof}[Proof of \Cref{blem:dummy}]
+Let $B_g,B_f\subset\Cc[\sigma]$ be the two Bernstein ideals; for the general
+theory of Bernstein ideals and $b$-functions see \cite[Ch.~1]{Bjork}.
+
+If $P(x,\partial_x,\sigma)g^{\sigma+1}=b(\sigma)g^{\sigma}$, the same operator,
+acting trivially in the $y$ variables, gives
+$P(x,\partial_x,\sigma)f^{\sigma+1}=b(\sigma)f^{\sigma}$, so $B_g\subseteq B_f$.
+
+Conversely let $Q(x,y,\partial_x,\partial_y,\sigma)f^{\sigma+1}
+=b(\sigma)f^{\sigma}$. Write $Q$ in \emph{normal order}, every $\partial_y$
+placed to the right of every coefficient:
+\begin{equation*}
+  Q=\sum_{\gamma}Q_\gamma(x,y,\partial_x,\sigma)\,\partial_y^{\gamma}.
+\end{equation*}
+Every element of the Weyl algebra admits such a form, and the reordering is
+where the argument is actually made: $\partial_yy=y\partial_y+1$, so a term
+written with $\partial_y$ on the left is not a term that differentiates in $y$
+last. Once $Q$ is normally ordered, each $\gamma\ne0$ annihilates $f^{\sigma+1}$,
+because $f$ does not depend on $y$. Hence
+$Q_0(x,y,\partial_x,\sigma)g^{\sigma+1}=b(\sigma)g^{\sigma}$, and evaluating the
+polynomial coefficients at any fixed $y=y_0$ gives a Bernstein identity for $g$,
+so $b\in B_g$. Therefore $B_f=B_g$, and their monic generators coincide.
+\end{proof}
+
+\begin{proposition}{The sextonionic cubic has the quaternionic $b$-function}{sextonion}
+Work over $\Cc$. Let $\mathbb{S}$ be the sextonion algebra, let
+\begin{equation*}
+  \pi\colon J_3(\mathbb{S})\longrightarrow J_3(\mathbb{H})
+\end{equation*}
+be the quotient by its six-dimensional square-zero radical
+$A_3(\mathbb{H}^{\perp})$ \cite[Def.~3.1]{Westbury}, \cite[\S3--\S4]{LM}, and let
+$f$ and $g$ be the corresponding determinantal cubics. Then $f=g\circ\pi$ up to a
+nonzero scalar, and consequently
+\begin{equation}
+  b_f(\sigma)\;=\;b_g(\sigma)\;=\;(\sigma+1)(\sigma+3)(\sigma+5)
+  \;=\;\prod_{j=0}^{2}\Bigl(\sigma+1+j\tfrac{4}{2}\Bigr).
+  \label{eq:bsextonion}
+\end{equation}
+The sextonionic cubic therefore carries the multiplicity-four Bernstein
+progression and does not realize the formal multiplicity $d=6$, for which
+\eqref{eq:bfunction} would give $(\sigma+1)(\sigma+4)(\sigma+7)$.
+\end{proposition}
+
+\begin{proof}[Proof of \Cref{prop:sextonion}]
+Write $\mathbb{S}=\mathbb{H}\oplus N$ with $N=\mathbb{H}^{\perp}$ the
+two-dimensional Cayley module, $N\cdot N=0$, norm $n(q+\eta)=n(q)$ and
+conjugation $\overline{q+\eta}=\bar q-\eta$ \cite[Def.~3.1]{Westbury}. Then $N$ is
+the radical of the polar form and the trace $t(x)=x+\bar x$ kills $N$.
+
+Write $a_i=q_i+\eta_i$ for the three off-diagonal entries. In the cubic norm
+\begin{equation*}
+  f=x_1x_2x_3-\sum_{i}x_i\,n(a_i)+t\bigl((a_1a_2)a_3\bigr)
+\end{equation*}
+the norm term is unchanged by $a_i\mapsto a_i+\eta_i$ because $N$ is totally
+isotropic and orthogonal to $\mathbb{H}$ for the polar form. For the trace term,
+$N$ is an ideal with $N\cdot N=0$, so a product of three elements at least one of
+which lies in $N$ again lies in $N$; every element of $N$ has zero trace, so
+$t((a_1a_2)a_3)$ is unchanged as well. Hence $f$ is constant along the six
+directions spanned by the $\eta_i$, which is exactly
+$A_3(\mathbb{H}^{\perp})=\ker\pi$, and $f=g\circ\pi$ with $g$ the cubic norm of
+$J_3(\mathbb{H})$.
+
+In coordinates adapted to the splitting, the six radical directions do not occur
+in $f$ at all. \Cref{blem:dummy} therefore gives $b_f=b_g$, a nonzero scalar
+being irrelevant to a monic Bernstein--Sato polynomial. Finally $J_3(\mathbb{H})$
+is simple Euclidean of rank $3$ and Peirce multiplicity $d=4$, so
+\eqref{eq:bfunction} evaluates $b_g$ as the right-hand side of
+\eqref{eq:bsextonion}.
+\end{proof}
+
+The carrier therefore distinguishes structural rank from formal multiplicity
+without producing a new multiplicity: it has structural rank $3$, its cubic is
+genuinely degenerate, and its $b$-function is nonetheless the one belonging to
+$d=4$. The formal step $d=6$ at rank $3$ is not realized here, and by
+\Cref{prop:bernstein} it could only be realized by an object whose shift quotient
+is a polynomial of degree $3$, which pins the rank but not the multiplicity.
+
+\section{Deformations and Uniqueness}
+\label{sec:uniqueness}
+
+The functional equations do not determine the continuation without an additional
+normalization. We first classify their holomorphic logarithmic deformations, then
+impose the two unit shifts and the integer-rank data. This isolates the periodic
+ambiguity at rational $h$, its disappearance at irrational $h$ for a fixed
+logarithmic lift, and the function-level characters that remain. We then analyse
+growth and prove uniqueness under a spectral ratio normalization.
+
+\subsection{Integer-Rank Data Does Not Determine the Symbol}
+
+Agreement on integer ranks alone gives no useful uniqueness: additive tails such
+as $\Gc_h(r,s)+\sin(2\pi r)$ vanish on the lattice and are unconstrained off it.
+Since the cocycle~\eqref{eq:cocycle} is multiplicative, a deformation with any
+chance of preserving it must act multiplicatively as well,
+\begin{equation}
+  \widetilde{\Gc}_h(r,s)\;=\;\Gc_h(r,s)\,\exp\bigl(D(r,s)\bigr),
+  \label{eq:deform}
+\end{equation}
+and it is the exponent $D$, not an additive tail, that must satisfy the additive
+form~\eqref{eq:addcocycle} of the cocycle. Asked in this form, the question has a complete
+answer.
+
+\subsection{The Coboundary Family}
+
+Before exhibiting deformations we record that the coboundary form is not a
+choice: it is forced.
+
+\begin{lemma}[Classification of additive cocycles]
+\label{lem:coclass}
+Let $D:\Cc^{2}\to\Cc$ be entire and satisfy
+\begin{equation}
+  D(r+q,s)=D(r,s)+D(q,s-rh),\qquad D(0,s)=0 .
+  \label{eq:addcocycle}
+\end{equation}
+for all $r,q,s\in\Cc$. Then $D(r,s)=\varphi(s)-\varphi(s-rh)$ for an entire
+$\varphi$, unique up to an additive constant.
+\end{lemma}
+
+\begin{proof}[Proof of \Cref{lem:coclass}]
+Differentiate \eqref{eq:addcocycle} in $q$ at $q=0$ and set
+$a(s)=\partial_rD(0,s)$; the left side gives $\partial_rD(r,s)$ and the right
+gives $a(s-rh)$, so $\partial_rD(r,s)=a(s-rh)$. Since $a$ is entire and $\Cc$ is simply connected, there is an entire $\varphi$
+with $\varphi'=a/h$. Then
+$\partial_r\bigl[\varphi(s)-\varphi(s-rh)\bigr]=h\varphi'(s-rh)=a(s-rh)$, and
+both $D(r,s)$ and $\varphi(s)-\varphi(s-rh)$ vanish at $r=0$. Two entire functions of $r$ with the same
+derivative and the same value at $r=0$ coincide. For uniqueness, if $\varphi_1$
+and $\varphi_2$ give the same cocycle then $\psi=\varphi_1-\varphi_2$ satisfies
+$\psi(s)=\psi(s-rh)$ for all $r,s$; as $rh$ ranges over $\Cc$, $\psi$ is
+invariant under every translation and hence constant.
+\end{proof}
+
+\begin{theorem}{Complete entire ambiguity}{ambiguity}
+Let $h>0$ and let $D\in\mathcal{O}(\Cc^{2})$ satisfy the additive
+cocycle~\eqref{eq:addcocycle}, and set
+$\widetilde{\Gc}_h(r,s)=\Gc_h(r,s)e^{D(r,s)}$.
+Suppose $\widetilde{\Gc}_h$ satisfies the same two exponentiated unit-shift
+equations as $\Gc_h$. Then there are an integer $k$ and an entire $\psi$ with
+\begin{equation}
+  \psi(s+1)=\psi(s),\qquad \psi(s+h)=\psi(s),
+  \label{eq:bothperiods}
+\end{equation}
+such that
+\begin{equation}
+  D(r,s)\;=\;2\pi ikr+\psi(s)-\psi(s-rh).
+  \label{eq:ambiguity}
+\end{equation}
+Conversely, every $D$ of this form preserves the rank-addition
+cocycle~\eqref{eq:cocycle}, the reflection~\eqref{eq:reflection}, both
+exponentiated unit-shift equations, and every value $\Gc_h(N,s)$ with
+$N\in\Zint$.
+
+If the unit shifts are imposed as exact identities of a fixed logarithmic lift,
+then $k=0$. If $h=p/q$ in lowest terms, the admissible $\psi$ are exactly the
+entire functions of period $1/q$, modulo constants. If $h\notin\Qq$, then $\psi$
+is constant, so the only function-level deformations are the rank characters
+$e^{2\pi ikr}$, and the fixed logarithmic lift is rigid.
+\end{theorem}
+
+\begin{proof}[Proof of \Cref{thm:ambiguity}]
+\Cref{lem:coclass} gives an entire $\varphi$, unique modulo an additive
+constant, with $D(r,s)=\varphi(s)-\varphi(s-rh)$; the constant cancels from the
+difference.
+
+\step{the $s$-shift}
+Write $\Delta_1\varphi(s)=\varphi(s+1)-\varphi(s)$. Preserving the exponentiated
+$s$-shift equation means
+\begin{equation*}
+  \exp\bigl(\Delta_1\varphi(s)-\Delta_1\varphi(s-rh)\bigr)=1
+  \qquad\text{for all }r,s\in\Cc .
+\end{equation*}
+The exponent is entire in $(r,s)$ and takes values in the discrete set
+$2\pi i\Zint$, so it is constant; it vanishes at $r=0$, hence vanishes
+identically. As $rh$ ranges over all of $\Cc$, this says $\Delta_1\varphi$ is
+constant:
+\begin{equation}
+  \varphi(s+1)-\varphi(s)=c,\qquad c\in\Cc .
+  \label{eq:phi-unit}
+\end{equation}
+
+\step{the $r$-shift}
+Preserving the exponentiated $r$-shift equation means
+$\exp\bigl(\varphi(z)-\varphi(z-h)\bigr)=1$ for all $z\in\Cc$, by the same
+computation applied to $z=s-rh$. The entire function $\varphi(z)-\varphi(z-h)$
+therefore has image in $2\pi i\Zint$ and is constant:
+\begin{equation}
+  \varphi(z+h)-\varphi(z)=2\pi ik,\qquad k\in\Zint .
+  \label{eq:phi-rank}
+\end{equation}
+
+\step{splitting off the character}
+Put $\psi(z)=\varphi(z)-\tfrac{2\pi ik}{h}z$. By \eqref{eq:phi-rank} $\psi$ has
+period $h$, so its restriction to $\Rr$ is bounded, $h$ being positive and real.
+By \eqref{eq:phi-unit},
+$\psi(z+1)-\psi(z)=c-\tfrac{2\pi ik}{h}$ is constant, and iterating the unit
+increment $n$ times gives $\psi(x+n)-\psi(x)=n\bigl(c-\tfrac{2\pi ik}{h}\bigr)$,
+which is unbounded in $n$ unless the constant vanishes. Hence $\psi$ has period
+$1$ as well, and
+\begin{equation*}
+  D(r,s)=\varphi(s)-\varphi(s-rh)
+        =\tfrac{2\pi ik}{h}\bigl(s-(s-rh)\bigr)+\psi(s)-\psi(s-rh)
+        =2\pi ikr+\psi(s)-\psi(s-rh),
+\end{equation*}
+which is \eqref{eq:ambiguity}.
+
+\step{the converse and the three specializations}
+For the converse, $2\pi ikr$ is a coboundary for the linear profile
+$\varphi(s)=2\pi iks/h$ and $\psi(s)-\psi(s-rh)$ is one for $\psi$, so both are
+additive cocycles and \Cref{lem:coclass} applies in reverse; the cocycle and
+reflection identities hold for any coboundary, and \eqref{eq:bothperiods} gives
+back both unit shifts after exponentiation. At $r=N\in\Zint$ the character
+contributes $e^{2\pi ikN}=1$ and the periodic part contributes
+$\psi(s)-\psi(s-Nh)=0$, so every integer-rank value is preserved.
+
+If the unit shifts are imposed on a fixed lift, the lifted increment
+$D(r+1,s)-D(r,s)=2\pi ik+\psi(s-rh)-\psi(s-rh-h)=2\pi ik$ must vanish, so $k=0$.
+If $h=p/q$ with $\gcd(p,q)=1$, the group generated by $1$ and $h$ is
+$q^{-1}\Zint$, and \eqref{eq:bothperiods} says exactly that $\psi$ has period
+$1/q$; conversely every entire $1/q$-periodic $\psi$ has both periods. If $h$ is
+irrational, $\Zint+h\Zint$ is dense in $\Rr$, so the entire $\psi$ is constant on
+a dense subset of $\Rr$ modulo translation, hence constant; only the characters
+survive.
+\end{proof}
+
+\Cref{thm:ambiguity} settles in one statement the two questions that the
+algebraic package leaves open, and it separates them cleanly. The rank character
+$e^{2\pi ikr}$ is invisible to every exponentiated identity and to every
+integer-rank value, and it is killed only by requiring the unit shifts of a fixed
+logarithmic lift; it is not killed by fixing the lift at $r=0$, since $2\pi ikr$
+also vanishes there. The periodic coboundary is the genuinely arithmetic part: at
+$h=p/q$ it is a full function space, at irrational $h$ it is nothing at all. Every
+geometric Peirce step $h=d/2$ is rational, so the geometric cases are exactly the
+ones carrying the ambiguity.
+
+The two period conditions in \eqref{eq:bothperiods} are independent, and neither
+implies the other: a profile of period $1$ but not of period $h=\tfrac12$
+preserves the $s$-recurrence while failing the $r$-recurrence and the
+integer-rank values. This is why the family survives all four algebraic
+constraints at once, and it is what distinguishes it from the additive witnesses
+above. For $h=p/q$ the profiles
+\begin{equation}
+  \psi(s)=\varepsilon\sin(2\pi qs),
+  \qquad
+  \psi(s)=\varepsilon\cos(2\pi qs)
+  \label{eq:profiles}
+\end{equation}
+are nonconstant of period exactly $1/q$, so the deformation is genuinely
+nontrivial off the lattice: with $\varepsilon=1$ the exponent attains
+$D=2$, its extremal value, since the two sine terms in \eqref{eq:ambiguity} can
+take opposite signs.
+
+\subsection{Factorization, Zero Lattice, and Exponential Type}
+
+Because the family is explicit, its growth can be computed rather than
+estimated, and this is what converts the obstruction from a qualitative remark
+into a quantitative one.
+
+\begin{proposition}{Factorization and exponential type}{cbtype}
+Let $h=p/q$ in lowest terms and take the profiles \eqref{eq:profiles}
+with $\varepsilon=1$. Then for all complex $r,s$,
+\begin{align}
+  D_{\cos}(r,s)&=-2\,\sin\bigl(\pi q rh\bigr)\,\sin\bigl(\pi q(2s-rh)\bigr),\notag\\
+  D_{\sin}(r,s)&=\phantom{-}2\,\sin\bigl(\pi q rh\bigr)\,\cos\bigl(\pi q(2s-rh)\bigr),
+  \label{eq:cbfactor}
+\end{align}
+so the two profiles share the common envelope $\sin(\pi q rh)$, and they
+satisfy the $s$-free identity
+\begin{equation}
+  D_{\cos}(r,s)^2+D_{\sin}(r,s)^2\;=\;4\sin^2\bigl(\pi q rh\bigr).
+  \label{eq:cbinvariant}
+\end{equation}
+Consequently:
+\begin{enumerate}
+\item[(i)] $D_\varphi(r,s)=0$ for \emph{every} $s$ exactly when $r\in\tfrac1p\Zint$;
+  this is the common envelope zero set of the two-profile family, and an
+  individual profile carries further $s$-dependent phase zeros;
+\item[(ii)] along the ray $r=Re^{i\theta}$,
+\begin{equation}
+  \limsup_{R\to\infty}\frac{1}{R}\log\bigl|D_\varphi(Re^{i\theta},s)\bigr|
+  \;=\;2\pi qh\,\lvert\sin\theta\rvert\;=\;2\pi p\,\lvert\sin\theta\rvert,
+  \label{eq:cbtype}
+\end{equation}
+the ordinary limit existing whenever $\sin\theta\neq0$ and failing on both real
+rays $\theta=0$ and $\theta=\pi$, where $D_\varphi$ is a bounded function of $R$
+with infinitely many zeros. The exponential type of the ambiguity
+in the interpolation variable is therefore exactly $2\pi p$, depending only on
+the \emph{numerator} of $h$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}[Proof of \Cref{prop:cbtype}]
+The identities \eqref{eq:cbfactor} are the sum-to-product formulas
+\begin{equation*}
+  \cos A-\cos B=-2\sin\tfrac{A+B}{2}\,\sin\tfrac{A-B}{2},
+  \qquad
+  \sin A-\sin B=2\cos\tfrac{A+B}{2}\,\sin\tfrac{A-B}{2},
+\end{equation*}
+applied with $A=2\pi qs$ and $B=2\pi q(s-rh)$, so that
+$\tfrac{A+B}{2}=\pi q(2s-rh)$ and $\tfrac{A-B}{2}=\pi qrh$;
+and \eqref{eq:cbinvariant} follows because
+$\sin^2+\cos^2=1$ identically. For (i), the second factor of
+\eqref{eq:cbfactor} depends on $s$ and the first does not, so vanishing for every
+$s$ forces $\sin(\pi qrh)=0$, that is $qrh=rp\in\Zint$. For (ii), put
+$w=2s-rh$, so that $\operatorname{Im}w=2\operatorname{Im}s-hR\sin\theta$ while
+$\operatorname{Im}(rh)=hR\sin\theta$. As $|\operatorname{Im}\cdot|\to\infty$ both
+$|\sin|$ and $|\cos|$ grow like $\tfrac12e^{\pi q|\operatorname{Im}\cdot|}$, so
+each factor contributes $\pi qhR|\sin\theta|+O(1)$ and the product contributes
+$2\pi qhR|\sin\theta|+O(1)$, with $2\pi qh=2\pi p$. On either real ray, $\theta=0$ or $\theta=\pi$, both imaginary parts remain
+bounded, so $|D_\varphi|$ is a bounded function of $R$; by (i) it vanishes
+whenever $R\in\tfrac1p\Zint$, while it is not identically zero, so its modulus is
+also bounded away from zero along some sequence. The $\limsup$ is therefore $0$
+and no ordinary limit exists.
+\end{proof}
+
+Part (i) sharpens what agreement at
+integer ranks is worth: the family agrees with $\Gc_h$ not merely on $\Zint$ but
+on the lattice $\tfrac1p\Zint$, which is $p$ times finer. Integer agreement is a
+considerably weaker constraint than it appears, and this is the precise sense in
+which the additive witnesses of the previous subsection are inadequate: they are
+valid against interpolation constrained only on the integer lattice, and
+insufficient against the full cocycle-compatible package.
+
+Second, $2\pi p$ is the type of the \emph{fundamental} harmonic, not of the
+ambiguity space. The admissible profiles form the space of functions of period
+$1/q$; its $n$-th Fourier mode $\varphi_n(s)=e^{2\pi i n q s}$ has envelope
+$\sin(\pi n q rh)$ and hence type $2\pi|n|p$, and a general periodic entire
+profile need not have finite exponential type at all. Thus $2\pi p$ is the least
+type occurring among the nonzero Fourier modes, and any statement below about
+``the type of the ambiguity'' should be read in that sense. It is in any case an
+assertion about the \emph{logarithmic} deformation $D_\varphi$ and about nothing
+else. It does not describe $\exp(D_\varphi)$, which
+is the multiplicative ambiguity actually acting on $\Gc_h$ and which has infinite
+entire order; nor does it describe $\Gc_h$, whose growth is computed in
+\Cref{prop:growth} below and is of a different class altogether. Keeping the
+three objects apart is essential to the discussion that follows.
+
+For integer $h$ one has $p=h$, so that $2\pi p=\pi d$ with $d=2h$. This is a
+restricted arithmetic identity, holding exactly when the reduced denominator
+$q$ equals $1$; in general the type is $2\pi p=\pi q d$. We record it because
+$d$ also indexes the positivity discussion of Section~\ref{sec:wallach}, but no
+causal or independently measured link between the two is claimed, and the
+identity fails already at $h=\tfrac12$, where $d=1$ and $2\pi p=2\pi\neq\pi$.
+Among simple Euclidean Jordan algebras of rank at least $3$, the Peirce
+multiplicities are $d\in\{1,2,4\}$, together with the exceptional value $d=8$
+only at rank $3$. Rank-$2$ spin factors realize every integer multiplicity
+$d\ge1$. Thus the pair $(r,d)=(3,6)$ used here is formal, although $d=6$ does
+occur for genuine rank-$2$ spin factors.
+
+\begin{remark}[The rate near the real axis]
+\label{rem:cusp}
+The angular law \eqref{eq:cbtype} degrades as $\theta\to0$, and the
+factorization \eqref{eq:cbfactor} locates the transition exactly. For
+$b=\operatorname{Im}s>0$, $\sin\theta>0$ and $r=Re^{i\theta}$ the exponential
+envelope is
+\begin{equation}
+  \log|D_\varphi|
+  \;=\;\pi q\bigl(hR\sin\theta+\lvert 2b-hR\sin\theta\rvert\bigr)+O(1),
+  \label{eq:envelope}
+\end{equation}
+whose leading radial slope is $0$ for $R<R_2$ and equals
+$2\pi qh\sin\theta$ for $R>R_2$, where
+\begin{equation*}
+  R_2=\frac{2\operatorname{Im}(s)}{h\sin\theta}.
+\end{equation*}
+The locus
+$\operatorname{Im}(s-rh)=0$, at $R_1=\operatorname{Im}(s)/(h\sin\theta)$, is the
+midpoint of the leading plateau and not the crossover, which sits at $R_2=2R_1$.
+A radial window whose upper limit lies below $R_2$ is therefore entirely
+pre-asymptotic, and rates measured on such a window are not evidence about
+exponential type.
+\end{remark}
+
+\subsection{Growth in the Rank Variable}
+
+The classical route to uniqueness for an interpolation problem is a Carlson-type
+theorem: a function of exponential type less than $\pi$ on the imaginary axis,
+bounded on a half-plane, and vanishing on $\Zint_{\ge0}$, vanishes identically.
+Applying it here requires knowing the growth class of the objects involved, and
+that is now available in closed form.
+
+\begin{proposition}{Sectorial asymptotics in the rank variable}{growth}
+Expand the kernel $\bigl((1-e^{-t})(1-e^{-ht})\bigr)^{-1}=\sum_{n\ge-2}c_n(h)t^n$,
+with $c_{-2}=\tfrac1h$, $c_{-1}=\tfrac{1+h}{2h}$, $c_0=\tfrac{h^2+3h+1}{12h}$,
+and in general $c_n(h)=\tfrac1h\sum_{j+k=n+2}B_j(1)B_k(1)h^k/(j!\,k!)$. Then,
+uniformly on every closed sector $\lvert\arg a\rvert\le\pi-\delta$,
+\begin{equation}
+  \Fh(a)\;\sim\;-\frac{a^{2}\log a}{2h}+\frac{3a^{2}}{4h}
+  +\frac{(1+h)a(\log a-1)}{2h}-\frac{(h^{2}+3h+1)\log a}{12h}
+  +\sum_{n\ge1}c_n(h)(n-1)!\,a^{-n}.
+  \label{eq:stirling}
+\end{equation}
+Substituting $a_r=s+h-rh$ into \eqref{eq:logG} gives the rank asymptotic of
+$\Gc_h$, uniformly while $a_r$ keeps a fixed angular distance from the negative
+real axis, which in the rank plane excludes a translated positive-real ray. In
+particular, for fixed $x$, $s$ and $h>0$,
+\begin{equation}
+  \log\bigl|\Gc_h(x+iT,s)\bigr|
+  =\frac{h}{2}T^{2}\log T
+  +\frac{h}{2}\Bigl(\log\frac{h}{2\pi}-\frac32\Bigr)T^{2}
+  +O(T\log T).
+  \label{eq:vertical}
+\end{equation}
+\end{proposition}
+
+\begin{proof}[Proof of \Cref{prop:growth}]
+We first identify the coefficients in a right half-sector, where the Mellin
+representation converges. Fix $\varepsilon>0$ and assume
+$\lvert\arg a\rvert\le\tfrac{\pi}{2}-\varepsilon$, so that
+$\Real a\ge c_\varepsilon\lvert a\rvert>0$. For $\Real z>2$ the double zeta then
+has the Mellin representation
+\begin{equation}
+  \Zt(z,a\mid1,h)=\frac{1}{\Gamma(z)}\int_0^{\infty}
+  \frac{t^{z-1}e^{-at}}{(1-e^{-t})(1-e^{-ht})}\,dt ,
+  \label{eq:mellin}
+\end{equation}
+obtained by expanding the geometric series and integrating term by term. Write
+$K(t)$ for the kernel and let $K(t)=\sum_{n\ge-2}c_n(h)t^{n}$ be its Laurent
+expansion at $t=0$, which converges for $0<t<2\pi\min(1,h^{-1})$ and has the
+stated coefficients, since
+$t/(1-e^{-t})=\sum_{j\ge0}B_j(1)t^{j}/j!$ gives
+$c_n(h)=h^{-1}\sum_{j+k=n+2}B_j(1)B_k(1)h^{k}/(j!\,k!)$.
+
+Fix $M\ge1$ and a compact set $\mathcal{K}\subset\{\Real z>-M-1\}$, and split
+\eqref{eq:mellin} as
+\begin{equation*}
+  \Gamma(z)\Zt(z,a\mid1,h)
+  =\int_0^{1}t^{z-1}e^{-at}\Bigl[K(t)-\sum_{n=-2}^{M}c_nt^{n}\Bigr]dt
+   +\sum_{n=-2}^{M}c_n\int_0^{1}t^{z+n-1}e^{-at}\,dt
+   +\int_1^{\infty}t^{z-1}e^{-at}K(t)\,dt .
+\end{equation*}
+The first integrand is $O(t^{\Real z+M})$ at the origin, so that term is
+holomorphic for $\Real z>-M-1$. The remaining two are controlled by
+$\Real a\ge c_\varepsilon\lvert a\rvert$, and only by that: on the contour
+$(0,\infty)$ of \eqref{eq:mellin} the factor $e^{-at}$ grows exponentially when
+$\Real a<0$, so the estimates of this paragraph are asserted for
+$\lvert\arg a\rvert\le\tfrac{\pi}{2}-\varepsilon$ and nowhere else. There, for
+$\lvert a\rvert\ge1$, the
+tail integral is entire in $z$ and
+\begin{equation*}
+  \int_1^{\infty}t^{z-1}e^{-at}K(t)\,dt
+  \;=\;O_{\varepsilon,\mathcal{K}}\bigl(e^{-c_\varepsilon\lvert a\rvert/2}\bigr),
+\end{equation*}
+uniformly for $z\in\mathcal{K}$, and completing each monomial integral from
+$\int_0^{1}$ to $\int_0^{\infty}$ produces $\Gamma(z+n)a^{-z-n}$ together with
+an error $\int_1^{\infty}t^{z+n-1}e^{-at}\,dt$ obeying the same bound. Hence,
+in the right half-sector $\lvert\arg a\rvert\le\tfrac{\pi}{2}-\varepsilon$,
+\begin{equation}
+  \Zt(z,a\mid1,h)=\sum_{n=-2}^{M}c_n(h)\frac{\Gamma(z+n)}{\Gamma(z)}a^{-z-n}
+   +E_M(z,a),
+  \label{eq:zetaexp}
+\end{equation}
+with $E_M(\,\cdot\,,a)$ holomorphic on $\{\Real z>-M-1\}$ and
+\begin{equation*}
+  E_M(z,a)=O_{\mathcal{K},h,\varepsilon,M}\bigl(\lvert a\rvert^{-M-1}\bigr)
+\end{equation*}
+uniformly for $z\in\mathcal{K}$, by Watson's lemma applied to the subtracted
+integrand. Because that bound is uniform on a compact neighbourhood of $z=0$,
+Cauchy's estimate on a fixed circle about $z=0$ gives
+\begin{equation}
+  \partial_zE_M(0,a)=O_{h,\varepsilon,M}\bigl(\lvert a\rvert^{-M-1}\bigr).
+  \label{eq:cauchyrem}
+\end{equation}
+
+Differentiate \eqref{eq:zetaexp} at $z=0$ and use
+$\Fh(a)=\partial_z\Zt(z,a\mid1,h)\big|_{z=0}$ from \Cref{def:barnes}.
+For $n\ge1$ the factor $\Gamma(z+n)/\Gamma(z)=z(z+1)\cdots(z+n-1)$ vanishes to
+first order at $z=0$, with derivative $(n-1)!$, contributing
+$c_n(h)(n-1)!\,a^{-n}$. For the exceptional indices the factor is a
+\emph{reciprocal} of a rising product:
+\begin{equation}
+  \frac{\Gamma(z-2)}{\Gamma(z)}=\frac{1}{(z-1)(z-2)},
+  \qquad
+  \frac{\Gamma(z-1)}{\Gamma(z)}=\frac{1}{z-1},
+  \qquad
+  \frac{\Gamma(z)}{\Gamma(z)}=1 .
+  \label{eq:gammaratios}
+\end{equation}
+These take the values $\tfrac12$, $-1$, $1$ and have derivatives
+$\tfrac34$, $-1$, $0$ at $z=0$.
+Differentiating $c_n(h)\bigl(\Gamma(z+n)/\Gamma(z)\bigr)a^{-z-n}$ at $z=0$, the
+factor $a^{-z-n}=e^{-(z+n)\log a}$ supplying the logarithms, therefore gives
+$-\tfrac{a^{2}\log a}{2h}+\tfrac{3a^{2}}{4h}$ at $n=-2$,
+$\tfrac{(1+h)a(\log a-1)}{2h}$ at $n=-1$ and
+$-\tfrac{(h^{2}+3h+1)\log a}{12h}$ at $n=0$, after inserting
+$c_{-2}=\tfrac1h$, $c_{-1}=\tfrac{1+h}{2h}$, $c_{0}=\tfrac{h^{2}+3h+1}{12h}$.
+These are the first three terms of \eqref{eq:stirling}. With
+\eqref{eq:cauchyrem} controlling the tail, this establishes
+\eqref{eq:stirling} on every closed right half-sector
+$\lvert\arg a\rvert\le\tfrac{\pi}{2}-\varepsilon$.
+
+The extension of \eqref{eq:zetaexp}, together with its differentiated remainder
+\eqref{eq:cauchyrem}, from the right half-sector to every closed slit sector
+$\lvert\arg a\rvert\le\pi-\delta$ is supplied by
+\cite[Prop.~2.3 and (3.13)--(3.15)]{Ruij}. The notation matches as follows.
+Ruijsenaars writes $\zeta_N(s,w\mid a_1,\dots,a_N)$ for the multiple zeta
+function and builds it from
+$f(t)=t^{N}\prod_{j=1}^{N}(1-e^{-a_jt})^{-1}$ \cite[(3.1)]{Ruij}. The present
+case is $N=2$ with $a_1=1$, $a_2=h$, so that $f(t)=t^{2}K(t)$; his $s$ is our
+$z$ and his $w$ is our $a$, so his $\zeta_2$ is our $\Zt(\,\cdot\,,\,\cdot\mid1,h)$
+and his $\Psi_N(w)=\partial_s\zeta_N(s,w)|_{s=0}$ \cite[(3.12)]{Ruij} is our
+$\Fh(a)$. The cited expansion is therefore already the differentiated one, and
+no further passage through $\partial_z$ is required. His truncation index is
+ours shifted by $N$: he subtracts the Taylor coefficients of $f$ through order
+$M'$, which are the $c_n(h)$ of \eqref{eq:zetaexp} for $n\le M'-2$, so
+$M'=M+2$. With these identifications \cite[Prop.~2.3]{Ruij} continues the
+remainder \cite[(3.14)]{Ruij} holomorphically to $\Cc\setminus(-\infty,0]$, and
+\cite[(3.15)]{Ruij} bounds it by
+$O\bigl(\lvert a\rvert^{\,N-M'-1}\bigr)=O\bigl(\lvert a\rvert^{-M-1}\bigr)$
+uniformly on $\lvert\arg a\rvert\le\pi-\delta$. So specialized,
+\cite[(3.13)]{Ruij} is \eqref{eq:stirling} term for term: its logarithmic
+coefficient is $-\tfrac12B_{2,2}(a)$, which is $-Q_h(a)$ for the polynomial
+$Q_h$ of \Cref{thm:duality}, and its remaining terms are the three exceptional
+terms and the tail $\sum_{n\ge1}c_n(h)(n-1)!\,a^{-n}$ computed above. The
+half-sector computation is retained because it identifies those coefficients
+from the present normalization rather than importing them.
+
+For \eqref{eq:vertical}, put $a_r=s+h-rh$ with $r=x+iT$. Then
+$a_r=-ihT+O(1)$, so $\lvert a_r\rvert=hT+O(1)$ and
+$\arg a_r=-\tfrac{\pi}{2}+O(T^{-1})$, which stays in a fixed subsector.
+Taking real parts in \eqref{eq:stirling} through \eqref{eq:logG}, the leading
+term contributes $\tfrac h2T^{2}\log(hT)$, the term $3a^{2}/(4h)$ contributes
+$-\tfrac{3h}{4}T^{2}$, and the prefactor of \eqref{eq:logG} contributes
+$-\tfrac h2T^{2}\log 2\pi$; the remaining terms are $O(T\log T)$. Collecting
+gives \eqref{eq:vertical}.
+\end{proof}
+
+The expansion fixes the growth class of each of the three objects involved.
+By \eqref{eq:vertical}, $\Gc_h$ has quadratic-logarithmic growth in the rank
+variable: it is not of exponential type at all, so an order-one hypothesis is
+the wrong growth class for it, and any finite-window slope fitted to
+$\log|\Gc_h|$ along a vertical line is a local descriptive quantity rather than
+an exponential type. The multiplicative
+ambiguity $\exp(D_\varphi)$ has infinite entire order, so it lies outside an
+order-one theorem as well, even though its logarithm $D_\varphi$ has order one
+and type $2\pi p$. Finally, the difficulty is \emph{not} that the classical
+threshold $\pi$ is too small: an axiom bounding the relevant type below $\pi$ is
+stricter than one bounding it below $2\pi$, and would exclude $D_\varphi$ if it
+could legitimately be imposed. What obstructs the argument is the mismatch of
+growth classes between the theorem and the objects, not the size of the constant.
+
+The uniformity in \Cref{prop:growth} is genuinely sectorial: along the excluded
+ray the inverse-power remainder degrades rather than averaging away, and no
+uniform inverse-power remainder is available as the angular distance to that ray
+shrinks to zero. Any statement derived from \eqref{eq:stirling} must carry its
+sector.
+
+\subsection{Normalization by the Spectral Ratio}
+
+Growth in the rank variable is not the only route. The unit-step recurrence of
+\Cref{thm:shift} is in $s$, and an asymptotic normalization in that variable
+settles the question outright. The substantial statement is the expansion; the
+uniqueness principle is a one-line consequence of it.
+
+\begin{proposition}{Uniform spectral asymptotics}{spectral}
+Fix $h>0$, a compact $K\subset\Cc$, an integer $M\ge1$ and $\delta>0$. Write
+$B_n$ for the Bernoulli numbers with $B_1=-\tfrac12$, $B_n(x)$ for the Bernoulli
+polynomials, and
+\begin{equation}
+  S_m(r;h)=\sum_{k=0}^{m}\binom{m}{k}B_{m-k}(-h)^{k}
+  \frac{B_{k+1}(r)-B_{k+1}}{k+1}.
+  \label{eq:Sm}
+\end{equation}
+Then, uniformly for $r\in K$ and $s\to\infty$ in
+$\lvert\arg s\rvert\le\pi-\delta$,
+\begin{equation}
+  \log\Gc_h(r,s)=rs(\log s-1)+A_h(r)\log\frac{2\pi}{s}
+  +\sum_{n=1}^{M}\frac{(-1)^{n+1}S_{n+1}(r;h)}{n(n+1)s^{n}}
+  +O_{K,h,\delta,M}\bigl(|s|^{-M-1}\bigr).
+  \label{eq:larges}
+\end{equation}
+\end{proposition}
+
+\begin{proof}[Proof of \Cref{prop:spectral}]
+Apply \Cref{prop:growth} at the two endpoints $a=s+h-rh$ and $a=s+h$ of
+\eqref{eq:logG}. Since $r$ ranges over a compact set, both endpoints satisfy
+$a=s+O_K(1)$ and remain in a common closed slit sector for large $\lvert s\rvert$,
+so the re-expansion of each term in powers of $s^{-1}$ is uniform on $K$ and the
+two error terms combine to $O_{K,h,\delta,M}(\lvert s\rvert^{-M-1})$.
+
+Collecting, the difference of the two expansions produces $rs(\log s-1)$ from the
+quadratic and linear terms and $-A_h(r)\log s$ from the logarithmic ones, while
+the prefactor of \eqref{eq:logG} supplies $A_h(r)\log(2\pi)$. For each $n\ge1$
+the coefficient of $s^{-n}$ is obtained from finitely many binomial expansions of
+$\bigl(s+h(1-r)\bigr)^{\pm}$ and $\log\bigl(s+h(1-r)\bigr)$, so it is a
+polynomial $C_n(r;h)$ in $r$ of degree at most $n+2$.
+
+It remains to identify $C_n$. At $r=N\in\Zint_{\ge0}$, \Cref{thm:intspec} gives
+\begin{equation*}
+  \log\Gc_h(N,s)=\frac{hN(N-1)}{2}\log(2\pi)+\sum_{j=0}^{N-1}\log\Gamma(s-jh),
+\end{equation*}
+and the shifted Stirling expansion
+\begin{equation*}
+  \log\Gamma(s+a)\sim s(\log s-1)+\bigl(a-\tfrac12\bigr)\log s
+  +\tfrac12\log(2\pi)+\sum_{n\ge1}\frac{(-1)^{n+1}B_{n+1}(a)}{n(n+1)s^{n}},
+\end{equation*}
+applied with $a=-jh$ and summed over $0\le j<N$, gives leading term
+$Ns(\log s-1)$, logarithmic coefficient
+$-\bigl[\tfrac{hN(N-1)}{2}+\tfrac N2\bigr]=-A_h(N)$, constant term
+$\tfrac N2\log(2\pi)$ which together with the prefactor is $A_h(N)\log(2\pi)$,
+and
+\begin{equation*}
+  C_n(N;h)=\frac{(-1)^{n+1}}{n(n+1)}\sum_{j=0}^{N-1}B_{n+1}(-hj).
+\end{equation*}
+Expanding $B_m(-hj)=\sum_{k}\binom mk B_{m-k}(-hj)^{k}$ and applying Faulhaber's
+identity $\sum_{j=0}^{N-1}j^{k}=\bigl(B_{k+1}(N)-B_{k+1}\bigr)/(k+1)$, valid for
+every $k\ge0$ in the convention $B_1=-\tfrac12$, gives
+$\sum_{j=0}^{N-1}B_m(-hj)=S_m(N;h)$. So $C_n(r;h)$ and
+$(-1)^{n+1}S_{n+1}(r;h)/\bigl(n(n+1)\bigr)$ are polynomials in $r$ of bounded
+degree agreeing at every nonnegative integer, hence agree identically.
+\end{proof}
+
+\begin{boxedcorollary}{Uniqueness under ratio normalization}{ratio}
+Let $\widetilde{\Gc}_h$ be meromorphic and satisfy the same meromorphic shift
+quotient \eqref{eq:rankmeter} in $s$ as $\Gc_h$, and suppose
+$\widetilde{\Gc}_h(r,s)/\Gc_h(r,s)\to1$ uniformly on compact rank sets as
+$s\to\infty$ in one closed right sector. Then $\widetilde{\Gc}_h=\Gc_h$.
+\end{boxedcorollary}
+
+\begin{proof}[Proof of \Cref{bcor:ratio}]
+Put $H=\widetilde{\Gc}_h/\Gc_h$. Dividing the two shift relations gives
+$H(r,s+1)=H(r,s)$, so $H$ equals each of its positive integer translates and
+therefore equals their limit, which is $1$. A pole would repeat under every
+translation and contradict that limit, so $H$ is holomorphic and identically $1$.
+\end{proof}
+
+By \Cref{prop:spectral} the symbol itself satisfies the hypothesis, so the
+normalization is not vacuous. Agreement of the leading term $rs(\log s-1)$ alone
+does not suffice, since a coboundary is $O(1)$ and survives it; the ratio itself
+must tend to $1$.
+
+\subsection{Ambiguity that Remains}
+
+\Cref{bcor:ratio} closes uniqueness relative to an asymptotic normalization in
+$s$, and the expansion \eqref{eq:larges} of \Cref{prop:spectral} shows $\Gc_h$ satisfies that
+normalization. What is not available is a classification of the continuations
+that fail it, and the family of \Cref{thm:ambiguity} is exactly such a class:
+periodic in $s$, invisible to the cocycle, the reflection, both recurrences, and
+every value on $\tfrac1p\Zint$. A growth axiom in the rank variable is not an
+alternative route, since \Cref{prop:growth} places $\Gc_h$ outside the order-one
+class and $\exp(D_\varphi)$ outside it in the other direction. Log-convexity in
+$r$ is likewise unavailable as a Bohr--Mollerup substitute; a single exact value
+settles it, since at $h=1$
+\begin{equation}
+  \log\Gc_1(2,10)-2\log\Gc_1(1,10)+\log\Gc_1(0,10)=\log\frac{2\pi}{9}<0 ,
+  \label{eq:noconvex}
+\end{equation}
+and one negative second difference refutes a global convexity axiom.
+
+\begin{center}
+\esrule
+\end{center}
+
+The status of $\Gc_h$ can now be stated exactly. The algebraic identities alone
+do not determine the continuation: they leave the periodic coboundaries of
+\Cref{thm:ambiguity} at rational $h$, and at every $h$ they leave the rank
+characters $e^{2\pi ikr}$ at the level of the meromorphic function. The
+symbol is uniquely determined once the spectral ratio normalization of
+\Cref{bcor:ratio} is imposed, and it satisfies the corresponding large-$s$
+expansion. No comparably natural normalization in the rank variable has been
+established, and \Cref{prop:growth} shows why the obvious candidate is
+unavailable: $\Gc_h$ is not of exponential type, so the classical interpolation
+theorems do not apply to it.
+
+\section{Positivity of the Jack--Riesz Pairing}
+\label{sec:wallach}
+
+The Gindikin gamma normalizes the Riesz distributions of a cone, and the
+parameters at which those distributions are positive form the \emph{Wallach set}:
+for a cone of rank $r$ and multiplicity $d$, the union of the discrete ladder
+$\{0,\tfrac{d}{2},\dots,(r-1)\tfrac{d}{2}\}$ with the ray
+$[(r-1)\tfrac{d}{2},\infty)$ \cite[Ch.~VII, Ch.~XIII]{FK}. If the rank can be
+continued, one wants to know what becomes of that set. This section answers the
+question for the formal Jack pairing, and the answer has a definite shape:
+positivity survives at fractional rank, but the unbounded ray is replaced by a
+\emph{bounded band}, and the band erodes with the partition cutoff by a mechanism
+that can be identified cell by cell --- and which, for some multiplicities,
+provably stops.
+
+\subsection{The Pairing and its Pivots}
+
+Fix $d>0$ and write $D=d/2$ and $\alpha=1/D$. The polynomial identities below are
+valid for complex $r$ and $s$. Every statement involving order, sign, positivity,
+$\lfloor r\rfloor$, $\lceil r\rceil$, the defect $\nu$, or a positivity locus is
+henceforth restricted to real $r$ and $s$. The band, erosion, and stable-locus
+results are stated for $r>0$ unless explicitly stated otherwise. All statements
+below concern the formal pairing built from the following two ingredients, each
+of which is a polynomial identity in $r$ and therefore continues off the integers
+without choice.
+
+\begin{definition}[The formal Jack--Riesz pairing]
+\label{def:jack}
+Fix $D>0$, write $\alpha=1/D$, and for a partition
+$\lambda=(\lambda_1\ge\lambda_2\ge\cdots)$ write $(i,j)\in\lambda$ for the cells of
+its Young diagram. For a cell $c=(i,j)$ let
+$a_\lambda(c)=\lambda_i-j$ and $\ell_\lambda(c)=\lambda'_j-i$ be its arm and leg
+lengths, and put
+\begin{equation}
+  H_\lambda(D)=\prod_{c\in\lambda}
+  \Bigl(\frac{a_\lambda(c)}{D}+\ell_\lambda(c)+1\Bigr)\;>\;0 ,
+  \label{eq:hook}
+\end{equation}
+the monic Jack hook product, positive because $D>0$. Set
+\begin{equation}
+  F_{\lambda,D}(x)\;=\;\prod_{(i,j)\in\lambda}\bigl(x-(i-1)D+(j-1)\bigr),
+  \qquad
+  \pi_\lambda(s)\;=\;\frac{F_{\lambda,D}(rD)\,F_{\lambda,D}(s)}
+       {D^{|\lambda|}H_\lambda(D)} .
+  \label{eq:pivot}
+\end{equation}
+For real $r$ and $s$ let
+$V_N^{\Rr}=\operatorname{span}_{\Rr}\{P^{(\alpha)}_\lambda:|\lambda|\le N\}$. The
+\emph{formal Jack--Riesz pairing} at cutoff $N$ is the real symmetric bilinear
+form on $V_N^{\Rr}$ determined by
+\begin{equation}
+  \Bigl\langle \sum_\lambda a_\lambda P^{(\alpha)}_\lambda,\;
+               \sum_\lambda b_\lambda P^{(\alpha)}_\lambda\Bigr\rangle_{r,s}
+  =\sum_{|\lambda|\le N} a_\lambda b_\lambda\,\pi_\lambda(s).
+  \label{eq:pairing}
+\end{equation}
+It is positive semidefinite exactly when $\pi_\lambda(s)\ge0$ for every
+$\lambda$ with $|\lambda|\le N$, and its kernel is the real span of those
+$P^{(\alpha)}_\lambda$ with $\pi_\lambda(s)=0$.
+\end{definition}
+
+The loci this section computes are named once, here. For real $r$ and $d>0$ put
+\begin{equation}
+  \mathcal{W}_N(r,d)
+  =\bigl\{\,s\in\Rr:\pi_\lambda(s)\ge0\ \text{ for every }|\lambda|\le N\,\bigr\},
+  \qquad
+  \mathcal{W}_\infty(r,d)=\bigcap_{N\ge0}\mathcal{W}_N(r,d).
+  \label{eq:loci}
+\end{equation}
+Thus $\mathcal{W}_N(r,d)$ is the set of spectral parameters at which the pairing
+of \eqref{eq:pairing} is positive semidefinite at cutoff $N$, and
+$\mathcal{W}_\infty(r,d)$ --- the \emph{all-degree}, or all-degree, locus --- is
+the set at which it is positive semidefinite at every cutoff simultaneously.
+Since enlarging $N$ only adds constraints, $N\mapsto\mathcal{W}_N(r,d)$ is
+nonincreasing.
+
+The pairing is taken over $\Rr$ deliberately. A nonzero \emph{symmetric} bilinear
+form on a complex vector space is never positive semidefinite, since
+$B(iv,iv)=-B(v,v)$; if a complex space is wanted, extend \eqref{eq:pairing}
+sesquilinearly, $\langle\sum a_\lambda P_\lambda,\sum b_\lambda P_\lambda\rangle
+=\sum a_\lambda\overline{b_\lambda}\pi_\lambda(s)$, which is Hermitian and gives
+the identical positivity criterion.
+
+The pairing is diagonal by construction, so no triangular reduction is involved
+and the null modes are individual Jack polynomials. Its relation to the classical
+Riesz functional is a specialization statement rather than a definition: at
+$r=N\in\Zint_{>0}$ and $\alpha=2/d$ the numbers $\pi_\lambda(s)$ are the diagonal
+entries produced by the Gram matrix of the Jack basis against the Riesz
+functional of the cone \cite{FK,DGR}, so \Cref{def:jack} continues that diagonal
+in $r$. Nothing below uses more than \eqref{eq:pivot}.
+
+Two classical quantities are recovered from \eqref{eq:pivot}, and it is
+worth recording the translation. The numerator of the evaluation
+$P^{(\alpha)}_\lambda(1^r)$ and the generalized Pochhammer symbol are
+\begin{equation}
+  \Pi_\lambda(r)=\prod_{(i,j)\in\lambda}\bigl(r-(i-1)+\alpha(j-1)\bigr)
+  =D^{-|\lambda|}F_{\lambda,D}(rD),
+  \qquad
+  (s)^{(\alpha)}_\lambda=F_{\lambda,D}(s),
+  \label{eq:master-factors}
+\end{equation}
+by comparing each cell after the substitution $\alpha=1/D$. Thus both factors of
+\eqref{eq:pivot} are values of the \emph{same} lattice polynomial, one at the
+rescaled rank $rD$ and one at the spectral parameter $s$, and
+\begin{equation}
+  \operatorname{sign}\pi_\lambda(s)
+  =\operatorname{sign}F_{\lambda,D}(rD)\cdot\operatorname{sign}F_{\lambda,D}(s).
+  \label{eq:interlock}
+\end{equation}
+
+The two identities in \eqref{eq:master-factors} follow by comparing each cell
+with \eqref{eq:pivot} after the
+substitution $\alpha=1/D$; the rank numerator is $F_{\lambda,D}$ evaluated at
+$rD$ up to the scalar $D^{-|\lambda|}$, and the spectral factor is
+$F_{\lambda,D}$ evaluated at $s$. Equation~\eqref{eq:interlock} unifies the whole mechanism of this section into one
+object: the rank factor $F_{\lambda,D}(rD)$ carries the rank-null ideal, the
+spectral factor $F_{\lambda,D}(s)$ carries the null lattice, and a pivot is
+negative exactly when the two disagree in sign. Both factors are exact products
+of affine forms, so every locus below is an algebraic cell decomposition of the
+real $s$-axis computed in exact rational arithmetic, not sampled.
+
+\subsection{The Cell Lattice and Chamber Positivity}
+
+Equation~\eqref{eq:interlock} has an immediate consequence that the rest of the
+section repeatedly rediscovers in special cases. Every cell contributes the same
+root to both factors, so the two factors can disagree in sign only if a root
+separates $rD$ from $s$. Naming the set of roots turns this into a theorem.
+
+\begin{theorem}{Cell-lattice chamber positivity}{chamber}
+Let $D>0$ and $r\in\Rr$, and define the \emph{cell lattice}
+\begin{equation}
+  \Lambda_D\;=\;\bigl\{\,(i-1)D-(j-1)\;:\;i,j\in\Zint_{\ge1}\,\bigr\}.
+  \label{eq:celllattice}
+\end{equation}
+Suppose $rD\notin\Lambda_D$ and the open interval with endpoints $rD$ and $s$
+contains no point of $\Lambda_D$. Then $\pi_\lambda(s)\ge0$ for every partition
+$\lambda$, and if also $s\notin\Lambda_D$ then every pivot is strictly positive.
+Consequently the closed cell chamber containing $rD$ lies in
+$\mathcal{W}_\infty(r,d)$, and the pairing is positive definite on its interior.
+
+If $D=a/b$ in lowest terms, then $\Lambda_D=b^{-1}\Zint$, so whenever
+$ar\notin\Zint$,
+\begin{equation}
+  \Bigl[\tfrac{\lfloor ar\rfloor}{b},\;\tfrac{\lfloor ar\rfloor+1}{b}\Bigr]
+  \;\subseteq\;\mathcal{W}_\infty(r,d),
+  \label{eq:chamber}
+\end{equation}
+with positive definiteness on the open interval.
+\end{theorem}
+
+\begin{proof}[Proof of \Cref{thm:chamber}]
+Each cell $c=(i,j)$ contributes the root $\xi_c=(i-1)D-(j-1)\in\Lambda_D$, so
+that \eqref{eq:pivot} reads $F_{\lambda,D}(x)=\prod_{c\in\lambda}(x-\xi_c)$.
+
+Fix a cell $c$. By hypothesis $\xi_c$ does not lie strictly between $rD$ and $s$,
+so $rD-\xi_c$ and $s-\xi_c$ are either of the same sign or the second vanishes;
+the first cannot vanish because $rD\notin\Lambda_D$. Hence
+$(rD-\xi_c)(s-\xi_c)\ge0$ for every cell, and multiplying over $\lambda$ gives
+$F_{\lambda,D}(rD)F_{\lambda,D}(s)\ge0$. Since $D^{|\lambda|}H_\lambda(D)>0$,
+\eqref{eq:interlock} yields $\pi_\lambda(s)\ge0$. If $s\notin\Lambda_D$ as well,
+no factor vanishes and the pivot is strictly positive. As the argument is
+cellwise it holds for every $\lambda$ at once, hence at every degree.
+
+For the lattice computation write $D=a/b$ with $\gcd(a,b)=1$. Every element of
+$\Lambda_D$ has the form $mD-n=(am-bn)/b$ with $m,n\in\Zint_{\ge0}$, so
+$\Lambda_D\subseteq b^{-1}\Zint$. Conversely, given $z\in\Zint$, choose
+$m\in\Zint_{\ge0}$ with $am\equiv z\pmod b$ and $am\ge z$, which is possible
+since $\gcd(a,b)=1$; then $n=(am-z)/b\in\Zint_{\ge0}$ and $z/b=mD-n\in\Lambda_D$.
+So $\Lambda_D=b^{-1}\Zint$, whose chambers are the intervals $[z/b,(z+1)/b]$. The
+point $rD=ar/b$ lies in the interior of one of them precisely when
+$ar\notin\Zint$, and that chamber is \eqref{eq:chamber}.
+\end{proof}
+
+For irrational $D$ the cell lattice is dense in $\Rr$: the numbers $mD-n$ with
+$m,n\ge0$ accumulate everywhere by equidistribution of $\{mD\}$. There is then no
+nondegenerate chamber, and \Cref{thm:chamber} gives only the balanced point
+itself. This is the structural reason the rational and irrational steps behave
+differently, and it is the mechanism behind every continuous interval found
+below.
+
+\subsection{The Defect and the Balanced Point}
+
+For real $r>0$ it is convenient to name the quantity that measures how far the
+rank sits below the next integer. Define the \emph{defect}
+\begin{equation}
+  \nu\;=\;\nu(r,d)\;=\;D\,(\lceil r\rceil-r)\;\ge\;0,
+  \label{eq:defect}
+\end{equation}
+which vanishes exactly at integer rank and equals $D$ times the fractional
+deficiency $\lceil r\rceil-r$. In a cell of row $i=\lceil r\rceil+1+t$ and column
+$j$ the rank factor of \eqref{eq:master-factors} takes the value
+\begin{equation}
+  r-(i-1)+\alpha(j-1)\;=\;\frac{(j-1)-\nu-tD}{D},
+  \label{eq:rankcell}
+\end{equation}
+by direct substitution of $i$ and $\alpha=1/D$. The sign of a rank factor is thus
+governed entirely by the lattice position of $(j-1)$ relative to $\nu+tD$, and
+$\nu$ is the single parameter through which the rank enters every sign question
+below.
+
+At the balanced point $s=rD$
+the two factors of \eqref{eq:pivot} coincide, so
+\begin{equation}
+  \pi_\lambda(rD)\;=\;\frac{F_{\lambda,D}(rD)^{2}}{D^{|\lambda|}H_\lambda(D)}\;\ge\;0
+  \label{eq:balanced}
+\end{equation}
+for every $\lambda$: the point $s=rD$ is positive semidefinite at every rank and
+every cutoff, integer or not. Fractional-rank positivity is therefore not an
+accident of small cutoffs but a structural feature anchored at $s=rD$.
+
+\subsection{Integer Rank: the Classical Wallach Sets}
+
+At integer rank the pairing is under complete control, and the classical Wallach
+set is recovered at every cutoff past the rank. This is the fixed point against
+which the fractional-rank statements below are read.
+
+\begin{theorem}{Integer rank recovers the classical Wallach set}{intrank}
+Let $R\in\Zint_{>0}$, let $d>0$, write $D=d/2$, and let $N\ge R$. Then
+\begin{equation}
+  \mathcal{W}_N(R,d)
+  \;=\;\bigl\{\,jD:0\le j<R-1\,\bigr\}\;\cup\;\bigl[(R-1)D,\;\infty\bigr).
+  \label{eq:intrank}
+\end{equation}
+In particular the locus is independent of the cutoff once $N\ge R$, so it equals
+$\mathcal{W}_\infty(R,d)$, and it is the Wallach set of a rank-$R$ symmetric
+cone of multiplicity $d$: the discrete ladder together with an unbounded ray.
+\end{theorem}
+
+\begin{proof}[Proof of \Cref{thm:intrank}]
+A cell $(i,j)$ contributes $D(R-i+1)+(j-1)$ to $F_{\lambda,D}(RD)$ and
+$s-(i-1)D+(j-1)$ to $F_{\lambda,D}(s)$.
+
+\step{the rank factor is a length ideal}
+For $i\le R$ the rank factor is at least $D(R-i+1)\ge D>0$. For $i=R+1$ and
+$j=1$ it is $D(R-R)+0=0$. Hence $F_{\lambda,D}(RD)>0$ when $\ell(\lambda)\le R$
+and $F_{\lambda,D}(RD)=0$ when $\ell(\lambda)>R$; in the latter case
+$\pi_\lambda\equiv0$. So by \eqref{eq:interlock} the sign of $\pi_\lambda(s)$ is
+that of $F_{\lambda,D}(s)$ for every $\lambda$ of length at most $R$, and every
+longer $\lambda$ imposes no constraint at all.
+
+\step{the ray}
+Let $s\ge(R-1)D$ and $\ell(\lambda)\le R$. Every spectral factor satisfies
+$s-(i-1)D+(j-1)\ge s-(R-1)D\ge0$, so $F_{\lambda,D}(s)\ge0$ and
+$\pi_\lambda(s)\ge0$. Thus $[(R-1)D,\infty)\subseteq\mathcal{W}_N(R,d)$.
+
+\step{the ladder points}
+Fix $j$ with $0\le j<R-1$ and put $s=jD$. If $\ell(\lambda)\le j$ then every
+spectral factor is at least $jD-(j-1)D=D>0$ and the pivot is positive. If
+$j+1\le\ell(\lambda)\le R$ then the cell $(j+1,1)$ contributes $jD-jD=0$, so
+$F_{\lambda,D}(s)=0$ and the pivot vanishes. Either way $\pi_\lambda(jD)\ge0$.
+
+\step{the gaps and the negative axis}
+Fix $j$ with $0\le j\le R-2$ and $s\in(jD,(j+1)D)$, and take the column
+$\lambda=(1^{\,j+2})$. Its height satisfies $j+2\le R$, so it is not rank-null,
+and $|\lambda|=j+2\le R\le N$, so it is admitted at cutoff $N$. Its spectral
+factors are $s-(i-1)D$ for $1\le i\le j+2$: positive for $i\le j+1$ since
+$s>jD$, and negative at $i=j+2$ since $s<(j+1)D$. Exactly one factor is
+negative, so $\pi_\lambda(s)<0$ and the whole gap is excluded. For $s<0$ the
+partition $(1)$ has positive rank factor $RD$ and negative spectral factor $s$,
+so $s\notin\mathcal{W}_N(R,d)$.
+
+The four steps exhaust $\Rr$ and give \eqref{eq:intrank}. The right-hand side
+does not depend on $N$, and $N\mapsto\mathcal{W}_N$ is nonincreasing with every
+member equal to it, so the intersection over all $N$ is the same set.
+\end{proof}
+
+The classical cases are the specializations: $(R,d)=(2,2)$ gives
+$\{0\}\cup[1,\infty)$; $(2,4)$ gives $\{0\}\cup[2,\infty)$; $(2,8)$ gives
+$\{0\}\cup[4,\infty)$; and the Albert case $(3,8)$ gives
+$\{0\}\cup\{4\}\cup[8,\infty)$, ladder points and continuous ray in the right
+places \cite[Ch.~XIII]{FK}.
+
+\subsection{The Initial Band and its Upper Bound}
+
+The first structural fact is that continuing the rank does not merely deform the
+Wallach set --- it changes its topology.
+
+\begin{theorem}{The initial positivity locus}{band}
+Let $r>0$ be real with $r\notin\Zint$, write $k=\lceil r\rceil$, and set
+\begin{equation}
+  N_{\mathrm{er}}(r,d)
+  =\min\bigl\{|\lambda| : \pi_\lambda(s)<0 \text{ for some }
+     s\in[\lfloor r\rfloor D,\;kD]\bigr\}\in\Zint\cup\{\infty\},
+  \label{eq:nero}
+\end{equation}
+the least degree at which the band carries a negative pivot, with the convention
+$\min\varnothing=\infty$. Then $N_{\mathrm{er}}\ge k+2$, and for every cutoff $N$
+with $k+1\le N<N_{\mathrm{er}}$ one has
+$\mathcal{W}_N(r,d)=\mathcal{W}_{\mathrm{pre}}(r,d)$, where
+\begin{equation}
+  \mathcal{W}_{\mathrm{pre}}(r,d)
+  =\Bigl\{\,j\tfrac{d}{2}\;:\;0\le j<\lfloor r\rfloor\,\Bigr\}
+  \;\cup\;\Bigl[\lfloor r\rfloor\tfrac{d}{2},\;\lceil r\rceil\tfrac{d}{2}\Bigr].
+  \label{eq:bandlaw}
+\end{equation}
+In particular the terminal ray of the integer-rank Wallach set is replaced by the
+single bounded ladder gap containing $r\tfrac{d}{2}$.
+\end{theorem}
+
+\begin{proof}[Proof of \Cref{thm:band}]
+Throughout, a cell $(i,j)$ contributes $D(r-i+1)+(j-1)$ to $F_{\lambda,D}(rD)$ and
+$s-(i-1)D+(j-1)$ to $F_{\lambda,D}(s)$.
+
+\emph{Rows above the band index are harmless.} If $i\le k$ then $r-i+1>0$, so
+every cell in rows $1,\dots,k$ contributes a positive rank factor. If moreover
+$s>\lfloor r\rfloor D=(k-1)D$ then $s-(i-1)D+(j-1)\ge s-(k-1)D>0$ for $i\le k$, so
+those cells contribute positive spectral factors as well. Hence any $\lambda$ with
+at most $k$ rows has $\pi_\lambda(s)>0$ at every $s$ in the open band. The unique
+partition of size $k+1$ with more than $k$ rows
+is the column $(1^{\,k+1})$; its cell $(k+1,1)$ contributes the single negative
+rank factor $-\nu/D$ and, for $s$ in the open band, the single negative spectral
+factor $s-kD<0$, so its pivot is positive as well. No partition of size at most
+$k+1$ therefore carries a negative pivot on the band, and since
+$N_{\mathrm{er}}$ is an integer or $\infty$, $N_{\mathrm{er}}\ge k+2$; in
+particular the stated range of $N$ is nonempty.
+
+\emph{The band lies in the locus.} By \eqref{eq:nero} no $\lambda$ with
+$|\lambda|<N_{\mathrm{er}}$ takes a negative value anywhere on
+$[\lfloor r\rfloor D,kD]$, so for $N<N_{\mathrm{er}}$ every pivot is nonnegative
+there.
+
+\emph{The ladder points lie in the locus.} Fix $j$ with $0\le j<\lfloor r\rfloor$
+and put $s=jD$. If $\lambda$ has at most $j$ rows then all its rank factors are
+positive, as above, and its spectral factors satisfy
+$s-(i-1)D+(j'-1)\ge jD-(j-1)D=D>0$; the pivot is positive. If $\lambda$ has at
+least $j+1$ rows then the cell $(j+1,1)$ contributes $jD-jD=0$, so
+$F_{\lambda,D}(s)=0$ and the pivot vanishes. Either way $\pi_\lambda(jD)\ge0$.
+
+\emph{The gaps below the band are excluded.} Fix $j$ with $0\le j<\lfloor r\rfloor$
+and $s\in(jD,(j+1)D)$, and take $\lambda=(1^{\,j+2})$, a column of height $j+2\le
+\lfloor r\rfloor+1=k\le N$. Since $j+2\le k$ all its rank factors are positive. Its
+spectral factors are $s-(i-1)D$ for $1\le i\le j+2$; these are positive for
+$i\le j+1$ and negative for $i=j+2$, because $s<(j+1)D$. Exactly one factor is
+negative, so $\pi_\lambda(s)<0$.
+
+\emph{Negative $s$ is excluded.} For $s<0$ the partition $\lambda=(1)$ has
+$F_{\lambda,D}(rD)=rD>0$ and $F_{\lambda,D}(s)=s<0$.
+
+\emph{Above the band is excluded.} Since $N\ge k+1$, \Cref{prop:cap} applies and
+removes every $s>kD$.
+
+The five cases exhaust $\Rr$, and together they identify the locus with
+\eqref{eq:bandlaw}.
+\end{proof}
+
+Thus $(\tfrac32,8)$ gives $\{0\}\cup[4,8]$, $(\tfrac32,2)$ gives
+$\{0\}\cup[1,2]$, $(\tfrac32,4)$ gives $\{0\}\cup[2,4]$, $(\tfrac32,6)$ gives
+$\{0\}\cup[3,6]$, and $(\tfrac52,8)$ gives $\{0,4\}\cup[8,12]$. The band begins at the ladder point
+$\lfloor r\rfloor\tfrac{d}{2}$, not at the continued Wallach edge
+$(r-1)\tfrac{d}{2}$: at $(\tfrac32,8)$ the latter equals $2$ while the band begins
+at $4$. It is also bounded above, which no integer-rank Wallach set is.
+
+The band is bounded above at every sufficiently large cutoff. The following
+holds for every $d>0$, with no hypothesis on the defect. Its witnesses have degree at most $\lceil r\rceil+1$, so the bound is already a
+finite-degree statement; below that degree the computed locus is genuinely
+unbounded above.
+
+\begin{proposition}{An upper bound for the positivity locus}{cap}
+Let $r>0$, $r\notin\Zint$, and $d>0$, and set $D=d/2$. Then for every degree
+$M\ge\lceil r\rceil+1$,
+\begin{equation}
+  \mathcal{W}_M(r,d)\;\subseteq\;\bigl[0,\;D\lceil r\rceil\bigr],
+  \qquad\text{hence}\qquad
+  \mathcal{W}_\infty(r,d)\;\subseteq\;\bigl[0,\;D\lceil r\rceil\bigr].
+  \label{eq:cap}
+\end{equation}
+\end{proposition}
+
+\begin{proof}[Proof of \Cref{prop:cap}]
+Set $m=\lceil r\rceil+1$ and take $\lambda=(1^m)$, the single column of height
+$m$. Its cells are $(i,1)$ for $1\le i\le m$, so \eqref{eq:pivot} gives
+\begin{equation*}
+  F_{\lambda,D}(x)=\prod_{q=0}^{m-1}(x-qD),
+  \qquad\text{hence}\qquad
+  F_{\lambda,D}(rD)=D^{m}\prod_{q=0}^{m-1}(r-q).
+\end{equation*}
+Since $r$ is not an integer, $r-q>0$ for $0\le q\le\lceil r\rceil-1$ and
+$r-\lceil r\rceil<0$, so the product has exactly one negative factor and
+$F_{\lambda,D}(rD)<0$. For $s>D\lceil r\rceil=D(m-1)$ every factor of
+$F_{\lambda,D}(s)=\prod_{q=0}^{m-1}(s-qD)$ is positive, so $F_{\lambda,D}(s)>0$.
+By \eqref{eq:pivot} the pivot $\pi_\lambda(s)$ is then strictly negative, which
+excludes every such $s$. At $s=D\lceil r\rceil$ the final spectral factor
+vanishes, so the bound is not violated there. For the lower end, $\lambda=(1)$
+has $F_{\lambda,D}(rD)=rD>0$ and $F_{\lambda,D}(s)=s<0$ for $s<0$. Both witnesses
+have degree at most $m=\lceil r\rceil+1$, so both are admitted at every degree
+$M\ge\lceil r\rceil+1$, and the finite-degree bound follows; intersecting over
+$M$ gives the all-degree bound.
+\end{proof}
+
+The bound is attained whenever the defect is a positive integer: by
+\eqref{eq:stab} the largest element of $\mathcal{W}_\infty(r,d)$ is
+$rD+\nu=D\lceil r\rceil$, the isolated point $\ell=\nu$ when $\nu\ge2$ and the
+band top $rD+1$ when $\nu=1$. So $\max\mathcal{W}_\infty(r,d)=D\lceil r\rceil$
+for integer defect. Computations indicate that the same equality holds at
+nonintegral defect, but universal attainment there is not proved here.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics{figs/fig3-positivity-loci.pdf}
+\caption{Positivity at integer and fractional rank. Integer controls (grey) carry
+the classical ladder together with an unbounded ray. At fractional rank (dark)
+the ray is replaced by a bounded band. Whether the band erodes is decided by the
+defect $\nu=\tfrac{d}{4}$, all rows having $r=\tfrac32$: for $d=2,4$ one has
+$\nu\le1$ and the band is stable, the rows shown being
+$\mathcal{W}_\infty$; for $d=8$ the defect $\nu=2$ is integral, the band erodes
+once and the rank-null ideal halts it, the row shown being $\mathcal{W}_\infty$;
+for $d=6$ the defect $\nu=\tfrac32$ is not integral, no ideal exists, the band
+erodes at both ends, and the row shown is the finite-cutoff locus
+$\mathcal{W}_{10}$. All loci are exact. Every row has $d$ even, so
+\Cref{thm:erosion}(i)--(iii) applies; at odd $d$ the upper edge can erode even
+when $\nu<1$ (\Cref{rem:latticewitness}).}
+\label{fig:loci}
+\end{figure}
+
+\subsection{Spectral Nulls and Rank Nulls}
+
+The boundary structure is equally explicit. By \eqref{eq:master-factors} the factor
+$s-(i-1)\tfrac{d}{2}+(j-1)$ vanishes when $s=(i-1)\tfrac{d}{2}-k$ with
+$0\le k\le\lambda_i-1$, so:
+
+\begin{lemma}[Spectral nulls]
+\label{lem:null}
+Fix $s$. The monic Jack modes annihilated by the spectral factor are exactly
+\begin{equation}
+  \bigl\{\lambda:F_{\lambda,D}(s)=0\bigr\}
+  \;=\;\bigcup_{\substack{i\ge1\\[1pt] k_i:=(i-1)D-s\in\Zint_{\ge0}}}
+        \bigl\{\lambda:\lambda_i\ge k_i+1\bigr\},
+  \label{eq:nullsupport}
+\end{equation}
+the union running over every row index $i$ for which the associated $k_i$ is a
+nonnegative integer. The nullspace of the pairing at $s$ is spanned by the null
+basis modes
+\begin{equation}
+  \bigl\{\lambda:F_{\lambda,D}(rD)=0\ \text{ or }\ F_{\lambda,D}(s)=0\bigr\},
+  \label{eq:nullspace}
+\end{equation}
+the first alternative being the rank-null ideal of \Cref{lem:ideal} below, which is null
+at every $s$. Each null basis mode is a single monic Jack polynomial; arbitrary
+linear combinations of null basis modes are again null vectors.
+\end{lemma}
+
+A single-cell reading of \eqref{eq:nullsupport} is not correct, for three reasons. A given numerical value of $s$ may
+admit several representations $s=(i-1)D-k$, and the union is over all of them:
+at $(\tfrac32,2)$, so $D=1$, the point $s=0$ is both $(3-1)D-2$ and $(1-1)D-0$,
+and the mode $\lambda=(1)$ is spectrally null there through the cell $(1,1)$
+although $\lambda_3\ge3$ fails. Conversely a mode may be null for the rank
+reason rather than the spectral one: at $(\tfrac32,8)$ the mode
+$\lambda=(3,3,3)$ is null at $s=12$ because it contains the rank-null cell
+$(3,3)$, even though $F_{\lambda,4}(12)=188697600\ne0$ and the representation
+$s=(4-1)D-0$ would demand $\lambda_4\ge1$. Only the union
+\eqref{eq:nullsupport} together with the ideal describes the nullspace, which is
+why \eqref{eq:nullspace} carries both alternatives.
+
+The spectral lattice continues past the classical rank: at $(\tfrac32,8)$ there
+are spectral nulls at $s=12,16,20$, contributed by rows $i=4,5,6$ and so
+supported on partitions of those lengths. At $(\tfrac32,8)$ and $N=6$ the only
+row contributing at $s=7$ is $i=3$, with $k_3=1$, so a spectral null there
+requires $\lambda_3\ge2$; the only such partition of size at most $6$ is
+$\lambda=(2,2,2)$, and it is not in the rank-null ideal, which needs
+$\lambda_3\ge3$.
+
+
+
+The rank factor supplies the complementary phenomenon: some partitions are
+annihilated identically, at every $s$.
+
+\begin{lemma}[Rank-null partitions]
+\label{lem:ideal}
+$\Pi_\lambda(r)=0$ if and only if $\lambda$ contains a cell $(i,j)$ with
+\begin{equation}
+  r+1-i+\alpha(j-1)=0.
+  \label{eq:idealcell}
+\end{equation}
+The partitions containing such a cell form an ideal in the containment order,
+and they drop out of the pairing at every $s$.
+\end{lemma}
+
+In the defect variable \eqref{eq:rankcell} the condition \eqref{eq:idealcell} on
+the first sub-diagonal row $i=\lceil r\rceil+1$ (that is $t=0$) reads $j-1=\nu$,
+so a first-subdiagonal protecting ideal exists precisely when the defect is a positive integer:
+\begin{equation}
+  \nu\in\Zint_{>0}\;\Longrightarrow\;\text{ideal cell }
+  \bigl(\lceil r\rceil+1,\;\nu+1\bigr).
+  \label{eq:idealnu}
+\end{equation}
+At integer rank $\nu=0$ and the cell is $(\lceil r\rceil+1,1)$, recovering the
+familiar length ideal $\lambda_{\lceil r\rceil+1}\ge1$, equivalently
+$\ell(\lambda)>\lceil r\rceil$, used in \Cref{thm:intrank}. At $(\tfrac32,8)$ one has $D=4$, $\nu=2$,
+and the cell is $(3,3)$, so every $\lambda$ with $\lambda_3\ge3$ is permanently
+null; the minimal such partition is $(3,3,3)$, with $|\lambda|=9$, so the ideal
+first acts at $N=9$. At $(\tfrac52,8)$, again $\nu=2$, the cell is $(4,3)$. At
+$(\tfrac32,2)$ one has $\nu=\tfrac12$ and at $(\tfrac32,6)$ one has $\nu=\tfrac32$;
+neither is an integer, so those steps have \emph{no} protecting ideal on the
+first sub-diagonal row.
+
+\subsection{Erosion at the Upper Edge}
+
+Upper-edge erosion is governed by the lattice of cells below row
+$\lceil r\rceil$. Rectangular partitions often provide the first witness, but no
+single cell controls the general case.
+
+\begin{lemma}[Upper-edge sign rule]
+\label{lem:upper}
+Let $r>0$ be real with $r\notin\Zint$, put $k=\lceil r\rceil$, and write
+$s=kD-\varepsilon$ with $\varepsilon>0$ small. For a cell $(i,j)$ with
+$i=k+1+t$, $t\ge0$, set $u=j-1-tD$. Then the rank factor of the cell is
+$(u-\nu)/D$ and its spectral factor is $u-\varepsilon$; cells in rows $i\le k$
+contribute positive factors to both. Consequently, for all sufficiently small
+$\varepsilon>0$, the cell contributes a sign disagreement exactly when
+\begin{equation}
+  0\;<\;j-1-tD\;<\;\nu,
+  \label{eq:upperlattice}
+\end{equation}
+and it is rank-null exactly when $j-1-tD=\nu$.
+\end{lemma}
+
+\begin{proof}[Proof of \Cref{lem:upper}]
+The rank factor is $\bigl((j-1)-\nu-tD\bigr)/D=(u-\nu)/D$ by
+\eqref{eq:rankcell}, and the spectral factor is $s-(i-1)D+(j-1)=u-\varepsilon$.
+For $i\le k$ both are positive, as in the proof of \Cref{thm:band}. For
+$\varepsilon$ smaller than the least positive value of $u$ occurring in
+$\lambda$, $\operatorname{sign}(u-\varepsilon)=\operatorname{sign}(u)$ whenever
+$u\ne0$, and $u=0$ gives two negative factors. The signs of $u-\nu$ and $u$
+differ precisely when $0<u<\nu$.
+\end{proof}
+
+\begin{theorem}{Upper-edge stability and the integral-step trichotomy}{erosion}
+Let $r>0$ be real with $r\notin\Zint$, put $k=\lceil r\rceil$, and suppose
+\begin{equation}
+  \bigl(tD,\;tD+\nu\bigr)\cap\Zint=\varnothing
+  \qquad\text{for every } t\in\Zint_{\ge0}.
+  \label{eq:nolattice}
+\end{equation}
+Then at every cutoff
+\begin{equation}
+  [\,rD,\;kD\,]\;\subseteq\;\mathcal{W}_\infty(r,d):
+  \label{eq:upperband}
+\end{equation}
+every pivot is nonnegative throughout $rD\le s\le kD$, and every pivot outside
+the rank-null ideal is strictly positive for $rD<s<kD$. If $D=a/b$ in lowest
+terms, then \eqref{eq:nolattice} holds if and only if
+\begin{equation}
+  \nu\;\le\;\frac1b ,
+  \label{eq:nub}
+\end{equation}
+and if $D$ is irrational then \eqref{eq:nolattice} fails for every $\nu>0$. In
+particular, for $D\in\Zint_{>0}$, equivalently $d$ even:
+\begin{enumerate}
+\item[(i)] if $\nu<1$ the upper half-band is strictly positive away from the
+  rank-null ideal;
+\item[(ii)] if $\nu=1$ the critical rectangle $(2^{\,k+1})$ lies in the
+  rank-null ideal and the upper edge remains stable;
+\item[(iii)] if $\nu>1$ the upper edge erodes, $(2^{\,k+1})$ giving a negative
+  pivot immediately below $s=kD$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof of \Cref{thm:erosion}]
+Write $s=kD-\varepsilon$ with $0\le\varepsilon\le\nu$, which is exactly the range
+$rD\le s\le kD$. For a cell in a row $i\le k$ the rank factor is positive, its
+least value being $r-k+1=1-\nu/D>0$ at $(k,1)$, and its spectral factor is
+positive as well, since $s-(i-1)D+(j-1)\ge s-(k-1)D=D-\varepsilon\ge D-\nu>0$.
+
+For a cell in row $i=k+1+t$ with $t\ge0$ put $u=j-1-tD$, so by \Cref{lem:upper}
+the rank factor is $(u-\nu)/D$ and the spectral factor is $u-\varepsilon$.
+Condition \eqref{eq:nolattice} says precisely that no attainable $u$ lies in the
+open interval $(0,\nu)$, so either $u\le0$ or $u\ge\nu$. If $u\le0$ then
+$u-\nu<0$ and $u-\varepsilon\le0$; if $u\ge\nu$ then $u-\nu\ge0$ and
+$u-\varepsilon\ge u-\nu\ge0$. In both cases the two factors carry the same weak
+sign, so every pivot is nonnegative on $[rD,kD]$. For $0<\varepsilon<\nu$ a
+vanishing factor requires $u=\nu$, which is the rank-null condition, so every
+pivot outside the rank-null ideal is strictly positive on the open interval.
+
+For \eqref{eq:nub}, write $D=a/b$ in lowest terms. The fractional parts of $tD$
+run through $0,\tfrac1b,\dots,\tfrac{b-1}{b}$, so the least positive distance
+from a point $tD$ up to the next integer is $\tfrac1b$. Since the interval in
+\eqref{eq:nolattice} is open, it avoids $\Zint$ for every $t$ exactly when
+$\nu\le\tfrac1b$. If $D$ is irrational the fractional parts of $tD$ are dense
+modulo $1$, so those distances are arbitrarily small and \eqref{eq:nolattice}
+fails for every $\nu>0$.
+
+Finally let $D\in\Zint_{>0}$, so $b=1$ and stability holds exactly when
+$\nu\le1$. If $\nu=1$ the cell $(k+1,2)$ has $u=1=\nu$ and is rank-null. If
+$\nu>1$, take $\lambda=(2^{\,k+1})$. Its bottom row has rank factors $-\nu/D$ and
+$(1-\nu)/D$, both negative, so an even number; immediately below $kD$ its
+spectral factors are $-\varepsilon$ and $1-\varepsilon$, exactly one negative.
+All cells in the first $k$ rows contribute positively, so
+$\pi_\lambda(kD-\varepsilon)<0$ for all small $\varepsilon>0$.
+\end{proof}
+
+The sign rule of \Cref{lem:upper} in fact decides the question exactly. Put
+\begin{equation}
+  \mathcal{M}=\bigl\{(k+1+t,j):0<j-1-tD<\nu\bigr\},
+  \qquad
+  \mathcal{Z}=\bigl\{(k+1+t,j):j-1-tD=\nu\bigr\}.
+  \label{eq:MZ}
+\end{equation}
+For a fixed $\lambda$ and all small $\varepsilon>0$, if
+$\lambda\cap\mathcal{Z}\ne\varnothing$ then $\pi_\lambda(kD-\varepsilon)=0$,
+while if $\lambda\cap\mathcal{Z}=\varnothing$ then
+$\operatorname{sign}\pi_\lambda(kD-\varepsilon)=(-1)^{|\lambda\cap\mathcal{M}|}$.
+Hence the upper edge erodes if and only if some finite diagram $\lambda$ has
+$\lambda\cap\mathcal{Z}=\varnothing$ and $|\lambda\cap\mathcal{M}|$ odd, and
+\eqref{eq:nolattice} is the special case $\mathcal{M}=\varnothing$. This is why
+the converse of \eqref{eq:nolattice} needs care: at $r=\tfrac43$, $d=3$ one has
+$D=\tfrac32$ and $\nu=1$, so $\mathcal{M}\ne\varnothing$, yet every diagram
+reaching a cell of $\mathcal{M}$ also meets $\mathcal{Z}$ and is annihilated.
+
+The hypothesis $D\in\Zint$ in the second half is not decorative. When $D$ is not
+an integer the lattice condition \eqref{eq:nolattice} can fail at some $t\ge1$
+even though $\nu<1$, and then the upper edge erodes at a degree well above
+$2(k+1)$.
+
+\begin{remark}[A small defect does not protect the upper edge]
+\label{rem:latticewitness}
+Take $r=\tfrac32$ and $d=3$, so $D=\tfrac32$, $k=2$ and $\nu=\tfrac34<1$.
+Condition \eqref{eq:nolattice} holds at $t=0$, but at $t=1$ the interval
+$\bigl(\tfrac32,\tfrac94\bigr)$ contains the integer $2$, and the cell with
+$t=1$, $j=3$ has $u=\tfrac12\in(0,\nu)$. The rectangle
+$\lambda=(3,3,3,3)$ realizes exactly one such cell, and
+\begin{equation}
+  F_{\lambda,3/2}\!\left(\tfrac94\right)=\tfrac{310134825}{16777216}>0,
+  \qquad
+  F_{\lambda,3/2}(s)<0 \ \text{ for } \ \tfrac52<s<3,
+  \label{eq:d3witness}
+\end{equation}
+so $\pi_\lambda(s)<0$ there. The upper edge therefore erodes at degree $12$: the
+locus is $\{0,\tfrac32\}\cup[2,3]$ at $N=6$ and
+$\{0,\tfrac32\}\cup[2,\tfrac52]\cup\{3\}$ at $N=12$. Every multiplicity appearing
+in Table~\ref{tab:erosion} and Figure~\ref{fig:loci} has $d$ even, hence
+$D\in\Zint$, so those rows are governed by the trichotomy above; the phenomenon
+here is invisible at even $d$.
+\end{remark}
+
+Two further points. The threshold is not monotone in $d$: at $\nu=1$ the cell
+that would produce a negative pivot is the same cell that annihilates the
+partition, so $\nu=1$ is protected for a different reason than $\nu<1$. And the
+governing quantity is the defect together with the arithmetic of $D$, not the
+multiplicity by itself: at $(\tfrac65,3)$, where $\nu=\tfrac65>1$, the upper edge
+erodes although $d<4$, while at $(\tfrac34,8)$, where $\nu=1$, it does not
+although $d>4$.
+
+\Cref{thm:erosion} concerns the upper edge alone. It does not assert that the
+band is stable, and in general the band can also erode from below. The exact
+witness is
+\begin{equation}
+  r=\tfrac32,\quad d=3,\quad \nu=\tfrac34,\quad s=\tfrac{13}{8},
+  \quad \lambda=(2,2,2),
+  \label{eq:belowwitness}
+\end{equation}
+for which $F_{\lambda,D}(rD)<0$ and $F_{\lambda,D}(s)>0$, so the pivot is
+strictly negative at a point interior to the band $[\tfrac32,3]$ predicted by
+\Cref{thm:band}, near its lower endpoint. The computed locus changes from
+$\{0\}\cup[\tfrac32,3]$ at $N=5$ to $\{0,\tfrac32\}\cup[2,3]$ at $N=6$: the lower
+endpoint has increased while the upper endpoint is intact. Statements about
+stability of the whole band therefore require a separate argument, such as
+\Cref{thm:d2} at $d=2$.
+
+At $(\tfrac32,8)$ the critical rectangle is $\lambda=(2,2,2)$, with
+$\operatorname{sign}\Pi_\lambda(\tfrac32)=+1$ and
+\begin{equation}
+  (s)^{(1/4)}_{(2,2,2)}\;=\;s\,(s+1)(s-3)(s-4)(s-7)(s-8),
+  \label{eq:pivot222}
+\end{equation}
+a sextic that is negative on $(-1,0)\cup(3,4)\cup(7,8)$ and, within the band
+$[4,8]$, negative exactly on the open cell $(7,8)$, where the Gram form has
+inertia $29$ positive and $1$ negative. Accordingly $s=7$ acquires exactly one
+null Jack mode, $P_{(2,2,2)}$, the band's upper boundary drops from $8$ to $7$,
+and $s=8$ survives in isolation. Every deeper erosion candidate at $(\tfrac32,8)$
+--- the Pochhammer zeros at $s=6$ and $s=5$ inside the band --- requires
+$\lambda_3\ge3$ and therefore lies in the rank-null ideal. This is the cellwise
+argument behind the stability observed below; it is the ideal, not the size of
+the cutoff, that ends the erosion.
+
+The opposite extreme admits a complete argument.
+
+\subsection{The Full Locus at Unit Cell Step}
+
+At $d=2$ the cell lattice is $\Zint$, the chamber containing $rD=r$ is
+$[\lfloor r\rfloor,\lfloor r\rfloor+1]$, and the whole locus can be written down
+at every positive nonintegral rank.
+
+\begin{theorem}{The full $d=2$ locus at fractional rank}{d2}
+Let $r>0$ be nonintegral and write $m=\lfloor r\rfloor$. Then
+\begin{equation}
+  \mathcal{W}_\infty(r,2)
+  \;=\;\{0,1,\dots,m-1\}\;\cup\;[m,\,m+1],
+  \label{eq:d2locus}
+\end{equation}
+the finite set being empty when $m=0$, and the pairing is positive definite
+throughout $m<s<m+1$.
+\end{theorem}
+
+\begin{proof}[Proof of \Cref{thm:d2}]
+Here $D=1$, so a cell $(i,j)$ contributes $r+j-i$ to the rank factor and $s+j-i$
+to the spectral factor; both depend on the cell only through the integer $m'=j-i$.
+
+If $m<s<m+1$ then $r$ and $s$ lie in the same component of $\Rr\setminus\Zint$,
+so for every integer $m'$ the numbers $r+m'$ and $s+m'$ do too, and in particular
+share a nonzero sign. By \eqref{eq:interlock} every pivot is strictly positive,
+and the argument is cellwise, hence independent of the degree. This is
+\Cref{thm:chamber} for $\Lambda_1=\Zint$. At the endpoints $s=m$ and $s=m+1$ the
+same comparison gives weakly matching signs, with spectral zeros permitted, so
+the closed band lies in $\mathcal{W}_\infty(r,2)$.
+
+The ladder points $0,1,\dots,m-1$ are retained exactly as in
+\Cref{thm:intrank}: at $s=j<m$ a partition with at most $j$ rows has strictly
+positive spectral factors, and one with more contains the cell $(j+1,1)$, whose
+spectral factor vanishes. The gaps $(j,j+1)$ with $0\le j\le m-1$ are excluded by
+the column $(1^{\,j+2})$, which has exactly one negative spectral factor and no
+negative rank factor; $s<0$ is excluded by $(1)$; and $s>m+1$ is excluded by
+\Cref{prop:cap}, whose witness is the column $(1^{\,m+2})$. These exhaust $\Rr$.
+\end{proof}
+
+The same argument runs verbatim whenever the initial band is a single cell
+chamber, which happens exactly when $D$ has numerator $1$.
+
+\begin{boxedcorollary}{Unit-numerator steps}{unitstep}
+Let $b\in\Zint_{>0}$ and $d=2/b$, so $D=1/b$. Then for every positive nonintegral
+$r$,
+\begin{equation}
+  \mathcal{W}_\infty(r,2/b)
+  =\Bigl\{\tfrac jb:0\le j<\lfloor r\rfloor\Bigr\}
+  \;\cup\;\Bigl[\tfrac{\lfloor r\rfloor}{b},\;\tfrac{\lceil r\rceil}{b}\Bigr].
+  \label{eq:unitstep}
+\end{equation}
+\end{boxedcorollary}
+
+\begin{proof}[Proof of \Cref{bcor:unitstep}]
+With $D=1/b$ in lowest terms, $\Lambda_D=b^{-1}\Zint$ by \Cref{thm:chamber}, and
+$rD=r/b$ lies in the interior of the chamber
+$[\lfloor r\rfloor/b,\lceil r\rceil/b]$ because $r$ is not an integer. That
+chamber is exactly the initial band $[\lfloor r\rfloor D,\lceil r\rceil D]$ of
+\Cref{thm:band}, so \Cref{thm:chamber} places all of it in
+$\mathcal{W}_\infty$, at every degree. The ladder points, the gaps below, the
+negative axis and the region above $\lceil r\rceil D$ are handled exactly as in
+\Cref{thm:d2} and \Cref{prop:cap}.
+\end{proof}
+
+Thus $N_{\mathrm{er}}=\infty$ whenever the numerator of $D$ is $1$, and no
+erosion occurs at any degree. Erosion is possible only when the initial band
+strictly contains a cell chamber, that is when $D$ has numerator at least $2$.
+
+Table~\ref{tab:erosion} records the exact loci. Each entry is an algebraic cell
+decomposition in exact rational arithmetic at the stated cutoff.
+
+\begin{center}
+\small
+\begin{tabular}{@{}l l l l l@{}}
+\toprule
+\estabhead{$(r,d)$} & \estabhead{$N=4$} & \estabhead{$N=6$}
+  & \estabhead{$N=8$} & \estabhead{$N=10$}\\
+\midrule
+$(\tfrac32,2)$ & $\{0\}\cup[1,2]$ & unchanged & unchanged & unchanged\\
+$(\tfrac32,4)$ & $\{0\}\cup[2,4]$ & unchanged & unchanged & unchanged\\
+$(\tfrac32,6)$ & $\{0\}\cup[3,6]$ & $\{0\}\cup[3,5]\cup\{6\}$ & unchanged
+               & $\{0\}\cup\{3\}\cup[4,5]\cup\{6\}$\\
+$(\tfrac32,8)$ & $\{0\}\cup[4,8]$ & $\{0\}\cup[4,7]\cup\{8\}$ & unchanged
+               & unchanged\\
+$(\tfrac52,8)$ & --- & $\{0,4\}\cup[8,12]$ & $\{0,4\}\cup[8,11]\cup\{12\}$
+               & unchanged\\
+\bottomrule
+\end{tabular}
+\end{center}
+\captionof{table}{Exact positive loci at fractional rank $r=\tfrac32$, indexed by
+the defect $\nu=D(\lceil r\rceil-r)=\tfrac{d}{4}$. The $d=2$ and $d=4$ rows have
+$\nu\le1$ and $D\in\Zint$, so \Cref{thm:erosion}(i)--(ii) excludes erosion from
+the top; that
+they do not move at all is \Cref{thm:d2} for $d=2$, and for $d=4$ follows from
+\Cref{thm:stab}, whose hypothesis $\nu=1\in\Zint_{>0}$ holds and whose locus
+$[\lfloor r\rfloor D,rD+1]=[2,4]$ has no isolated points above it. The
+$(\tfrac32,8)$ row
+has $\nu=2\in\Zint$: it erodes once and is stopped by the rank-null ideal. The
+$(\tfrac52,8)$ row (also $\nu=2$) erodes at exactly $N=8$. The $(\tfrac32,6)$ row
+has $\nu=\tfrac32\notin\Zint$, hence no ideal, and erodes from both ends; its
+second erosion first appears at $N=9$, so the $N=8$ and $N=10$ columns differ.}
+\label{tab:erosion}
+
+The table is a finite window on the theorems, not a substitute for them. The
+result is the cellwise ideal-and-sign argument of \Cref{thm:erosion} and
+\Cref{thm:d2}; the cutoff sweep confirms it on a finite range and does not by
+itself establish behaviour for all $N$. The $(\tfrac32,6)$ row has nonintegral defect
+$\nu=\tfrac32$, so it falls under \Cref{rem:nonintegral-nu} rather than
+\Cref{thm:stab}. Its computed locus does not change between $N=9$ and $N=12$,
+and on $(4,5)$ every admissible row-three factor count in that range is even,
+which is consistent with the erosion having halted; but no all-degree
+stabilization theorem is available at nonintegral defect, so we do not assert
+that the locus is final.
+
+\subsection{Classification at Integral Defect}
+
+When the defect is a positive integer the rank-null ideal \eqref{eq:idealnu}
+truncates the erosion after finitely many steps, and the stable locus has a
+closed form.
+
+\begin{theorem}{The full positivity locus at integral defect}{stab}
+Let $r>0$, $r\notin\Zint$, with
+$\nu=D(\lceil r\rceil-r)\in\Zint_{>0}$. Then the
+full positivity locus is
+\begin{equation}
+  \mathcal{W}_\infty(r,d)
+  =\bigl\{\,jD:0\le j<\lfloor r\rfloor\,\bigr\}
+  \;\cup\;[\lfloor r\rfloor D,\;rD+1]
+  \;\cup\;\bigl\{\,rD+\ell:2\le\ell\le\nu\,\bigr\},
+  \label{eq:stab}
+\end{equation}
+empty pieces omitted. The lower set is the retained ladder, the interval is the
+surviving band, and the $\nu-1$ isolated points above it are the exact spectral
+zeros left uncovered by the ideal.
+\end{theorem}
+
+\begin{proof}[Proof of \Cref{thm:stab}]
+Write $k=\lceil r\rceil$, so $rD=kD-\nu$. By \eqref{eq:idealnu} a partition
+outside the rank-null ideal satisfies $\lambda_{k+1}\le\nu$, and only such
+partitions contribute. As in the proof of \Cref{thm:band}, all cells in rows
+$i\le k$ contribute positive rank factors, and positive spectral factors once
+$s>(k-1)D$; so both factors are determined, up to sign, by the rows $i\ge k+1$.
+
+For a cell in row $i=k+1+p$ the rank factor is $\bigl((j-1)-\nu-pD\bigr)/D$ by
+\eqref{eq:rankcell}, and for $s\le kD$ the spectral factor is
+$(j-1)-\sigma-pD$ with $\sigma=kD-s\ge0$. The two expressions differ only in
+$\nu$ versus $\sigma$, so the number of negative factors in each row agrees
+whenever no integer of the form $(j-1)-pD$ separates $\nu$ from $\sigma$, and in
+that case the pivot is a product of an even number of negative factors and is
+positive. On $[\lfloor r\rfloor D,rD+1]$ one has $\sigma\in[\nu-1,D]$, and the
+constraint $\lambda_{k+1}\le\nu$ leaves no separating integer; the interval is
+therefore contained in the locus. At $s=rD+\ell=kD-\nu+\ell$ the spectral factor of a cell $(k+1,j)$ equals
+$j-1-\nu+\ell$, which vanishes at $j=\nu-\ell+1$. Two cases arise: if
+$\lambda_{k+1}\le\nu-\ell$ the row does not reach that column, and the rank and
+spectral signs agree as above, so the pivot is positive; if
+$\lambda_{k+1}\ge\nu-\ell+1$ the cell is present and the pivot vanishes. Either
+way $\pi_\lambda\ge0$, so the points $rD+\ell$ are retained for
+$2\le\ell\le\nu$. The ladder points below the band are retained exactly as in
+\Cref{thm:band}.
+
+For the excluded points, let $1\le\ell\le\nu-1$, write $s=rD+\ell+\tau$ with
+$0<\tau<1$, and put $w=\nu+1-\ell$. Take the rectangle
+$\lambda=(w^{\,k+1})$, which lies outside the ideal since
+$\lambda_{k+1}=w\le\nu$. All factors in the first $k$ rows are positive. In the
+bottom row the rank factors are $j-1-\nu$ for $1\le j\le w$, all negative, so
+$w$ of them; the spectral factors are $s-kD+j-1=j-w+\tau$, negative for
+$1\le j\le w-1$ and positive at $j=w$, so $w-1$ of them. The rank factor
+therefore has sign $(-1)^{w}$ and the spectral factor $(-1)^{w-1}$, whence
+$\pi_\lambda(s)<0$ and the gap is excluded. For $s>kD$ the column
+$(1^{\,k+1})$ has exactly one negative rank factor and all spectral factors
+positive, so its pivot is negative; and for $s<0$ the partition $(1)$ has
+positive rank factor $rD$ and negative spectral factor $s$. The gaps below the
+band are excluded by the columns $(1^{\,j+2})$ exactly as in \Cref{thm:band}.
+\end{proof}
+
+Every witness used above is a rectangle of height $k+1$ and width at most $\nu$,
+hence of degree at most $\nu(k+1)$; this is the bound made exact in
+\Cref{thm:ncut}.
+
+For the Albert step $D=4$ the three admissible integer defects give a clean
+$3:2:1$ staircase across the quarter-rank classes, with $m=\lfloor r\rfloor$ and
+the ladder $\{0,4,\dots,4(m-1)\}$ appended:
+\begin{center}
+\small
+\begin{tabular}{@{}c c l@{}}
+\toprule
+\estabhead{$r-\lfloor r\rfloor$} & \estabhead{$\nu$}
+  & \estabhead{terminal band}\\
+\midrule
+$\tfrac14$ & $3$ & $[4m,4m+2]\cup\{4m+3,4m+4\}$\\
+$\tfrac12$ & $2$ & $[4m,4m+3]\cup\{4m+4\}$\\
+$\tfrac34$ & $1$ & $[4m,4m+4]$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The row $r-\lfloor r\rfloor=\tfrac34$, with $\nu=1$, is the non-eroding case of
+\Cref{thm:erosion}(ii): the band survives whole. In particular the quarter-rank
+locus is $\mathcal W_\infty(\tfrac14,8)=[0,2]\cup\{3,4\}$, the case $\nu=3$ of
+\eqref{eq:stab}.
+
+A remark on the neighbouring chamber, since it illustrates the limits of
+\eqref{eq:stab}. On the open chamber $0<rD<1$ the sign of every rank factor is
+constant: by \eqref{eq:pivot} each is affine in $rD$ and vanishes only when
+$rD$ meets a lattice point, which happens only at the chamber boundary. Hence the
+locus at any fixed cutoff is the same for all ranks in the chamber, and the ranks
+$\tfrac16,\tfrac18,\tfrac1{12},\tfrac1{16}$ at $d=8$ are analytically distinct but
+positivity-identical. Their common locus is $[0,1]\cup\{2,3,4\}$ at cutoff
+$N=12$. This is not an instance of \eqref{eq:stab}: the defect there is
+$\nu=4(1-r)\in(3,4)$, never an integer, so no rank-null ideal is available and the
+all-degree behaviour on this chamber is not settled by \Cref{thm:stab}.
+
+The same mechanism dates the stabilization. Write $k=\lceil r\rceil$.
+
+\subsection{The Exact Stabilization Degree}
+
+\begin{theorem}{Exactness of the stabilization degree}{ncut}
+Under the hypotheses of \Cref{thm:stab}, write $\mathcal{W}_N$ for the locus at
+cutoff $N$ and
+\begin{equation}
+  N_*\;=\;\nu\,(k+1),\qquad k=\lceil r\rceil.
+  \label{eq:ncut}
+\end{equation}
+Then $\mathcal{W}_N=\mathcal{W}_\infty(r,d)$ for every $N\ge N_*$, and
+$\mathcal{W}_{N_*-1}\supsetneq\mathcal{W}_\infty(r,d)$. The cutoff $N_*$ is
+therefore exact, not merely sufficient.
+\end{theorem}
+
+\begin{proof}[Proof of \Cref{thm:ncut}]
+Note first that $0<\nu<D$, so $\nu\ge1$ forces $D>1$.
+
+\emph{Sufficiency.} The proof of \Cref{thm:stab} exhibits an explicit witness for
+every point outside $\mathcal{W}_\infty(r,d)$: the partition $(1)$ for $s<0$; the
+columns $(1^{\,j+2})$, of size at most $k$, for the gaps below the band; the
+rectangle $(w^{\,k+1})$ with $w=\nu+1-\ell\le\nu$, of size
+$w(k+1)\le\nu(k+1)=N_*$, for the gap $(rD+\ell,rD+\ell+1)$; and the column
+$(1^{\,k+1})$ for $s>kD$. Every such witness has degree at most $N_*$, so
+$\mathcal{W}_{N_*}\subseteq\mathcal{W}_\infty$; the reverse inclusion holds for
+every $N$ by definition of the full positivity locus, so
+$\mathcal{W}_{N_*}=\mathcal{W}_\infty$. Enlarging $N$ only adds constraints, so
+$N\mapsto\mathcal{W}_N$ is nonincreasing, while \Cref{thm:stab} gives
+$\mathcal{W}_N\supseteq\mathcal{W}_\infty$ for every $N$. Hence
+$\mathcal{W}_\infty\subseteq\mathcal{W}_N\subseteq\mathcal{W}_{N_*}
+=\mathcal{W}_\infty$ for all $N\ge N_*$.
+
+\emph{Necessity.} Fix $s$ in the open gap $(rD+1,rD+2)$, which is disjoint from
+$\mathcal{W}_\infty$ by \eqref{eq:stab}, and recall $rD=kD-\nu$. Let $\lambda$ lie
+outside the rank-null ideal, so $\lambda_{k+1}\le\nu$. We count negative factors in
+each argument of \eqref{eq:pivot}.
+
+In $F_{\lambda,D}(rD)$ the cell $(i,j)$ contributes $D(r-i+1)+(j-1)$. For $i\le k$
+this is positive, since $i-1\le k-1<r$. For $i=k+1+t$ with $t\ge0$ it equals
+$(j-1)-\nu-tD$, and $j-1\le\lambda_{k+1}-1\le\nu-1<\nu+tD$, so it is negative.
+Hence $\operatorname{sign}F_{\lambda,D}(rD)=(-1)^{n}$ with
+$n=\sum_{i\ge k+1}\lambda_i$.
+
+In $F_{\lambda,D}(s)$ the cell $(i,j)$ contributes $s-(i-1)D+(j-1)$. For $i\le k$
+this is at least $s-(k-1)D>D-\nu+1>0$. For $i=k+1$ it is $s-kD+(j-1)$ with
+$s-kD\in(1-\nu,2-\nu)$, so it is negative exactly when $j-1\le\nu-2$, giving
+$\min(\lambda_{k+1},\nu-1)$ negative factors in that row. For $i\ge k+2$ it is at
+most $s-(k+1)D+\nu-1<1-D<0$, so all such cells are negative.
+
+Adding the two counts, the parity of the total is that of
+$\lambda_{k+1}+\min(\lambda_{k+1},\nu-1)$, the contributions from rows $i\ge k+2$
+appearing twice. If $\lambda_{k+1}\le\nu-1$ this is $2\lambda_{k+1}$, even, and
+$\pi_\lambda(s)>0$; if $\lambda_{k+1}=\nu$ it is $2\nu-1$, odd, and
+$\pi_\lambda(s)<0$. A witness on the gap must therefore satisfy
+$\lambda_{k+1}=\nu$, hence $\lambda_i\ge\nu$ for all $i\le k+1$, that is
+$\lambda\supseteq\nu^{k+1}$ and $|\lambda|\ge\nu(k+1)=N_*$. No partition of size
+at most $N_*-1$ excludes any point of the gap, so
+$(rD+1,rD+2)\subseteq\mathcal{W}_{N_*-1}$.
+\end{proof}
+
+The predicted cutoffs are attained exactly: $N_*=6$ at $(\tfrac32,8)$ and at
+$(\tfrac14,8)$, $N_*=8$ at $(\tfrac52,8)$, $N_*=4$ at $(\tfrac12,8)$, and
+$N_*=2$ at $(\tfrac34,8)$ and $(\tfrac12,4)$. As an explicit all-degree instance
+of \eqref{eq:stab}, rather than a finite-cutoff computation,
+\begin{equation}
+  \mathcal{W}_\infty\!\left(\tfrac12,8\right)=[0,3]\cup\{4\}.
+  \label{eq:half8}
+\end{equation}
+
+\begin{remark}[Nonintegral defect]
+\label{rem:nonintegral-nu}
+When $\nu\notin\Zint$ there is no critical-row ideal, so \eqref{eq:stab} does not
+apply and the master pivot formula \eqref{eq:pivot} remains the exact description.
+Two things can then happen that \eqref{eq:stab} does not capture: erosion from an
+ideal in a later row $t>0$, at defect $\nu+tD\in\Zint$, and two-sided fragmentation
+of the band. The case $d\equiv2\pmod4$ at half-integer rank is of this kind: at
+$(\tfrac32,10)$, where $\nu=\tfrac52$, the locus at $N=12$ is
+$\{0\}\cup\{5\}\cup[7,8]\cup\{9\}\cup\{10\}$, which carries more than one
+interior interval, so no single-band closed form holds. The pivot formula still locates
+every sign and zero; a uniform stable-locus formula for nonintegral defect is
+left open.
+\end{remark}
+
+\subsection{Duality under Conjugation of Partitions}
+
+The pairing at step $d$ and the pairing at the reciprocal step $4/d$ are carried
+onto one another by conjugation of partitions. This is the positivity-side
+counterpart of the reciprocal-step duality of \Cref{thm:duality}: there the
+symbol at step $h$ was matched with the symbol at step $1/h$, and here, since
+$h=D$, the same involution $D\mapsto1/D$ acts on the Jack pairing.
+
+\begin{theorem}{Duality under conjugation of partitions}{transpose}
+Let $d>0$ and $D=d/2$, put $d^{\vee}=4/d$ so that $D^{\vee}=1/D$, and write
+$\lambda'$ for the conjugate partition. Then for every partition $\lambda$ and
+every $y$,
+\begin{equation}
+  F_{\lambda',D^{\vee}}\!\left(-\tfrac{y}{D}\right)
+  \;=\;\left(-\tfrac1D\right)^{|\lambda|}F_{\lambda,D}(y).
+  \label{eq:transposeF}
+\end{equation}
+Consequently, setting $r^{\vee}=-rD$, the pivots at $(r,d)$ and at
+$(r^{\vee},d^{\vee})$ have equal signs under $\lambda\mapsto\lambda'$ and
+$s\mapsto-s/D$, and therefore, at every cutoff $N$ and hence for the all-degree
+locus,
+\begin{equation}
+  \mathcal{W}_N\!\left(-rD,\;\tfrac4d\right)
+  \;=\;-\tfrac1D\,\mathcal{W}_N(r,d).
+  \label{eq:transposeW}
+\end{equation}
+The correspondence $(r,d)\mapsto(-rD,4/d)$ is an involution.
+\end{theorem}
+
+\begin{proof}[Proof of \Cref{thm:transpose}]
+The cells of $\lambda'$ are exactly the pairs $(j,i)$ with $(i,j)\in\lambda$. The
+cell $(j,i)$ contributes to the left side of \eqref{eq:transposeF} the factor
+\begin{equation*}
+  -\tfrac{y}{D}-(j-1)D^{\vee}+(i-1)
+  \;=\;-\tfrac{y}{D}-\tfrac{j-1}{D}+(i-1)
+  \;=\;-\tfrac1D\bigl(y-(i-1)D+(j-1)\bigr),
+\end{equation*}
+which is $-1/D$ times the factor contributed by $(i,j)$ to $F_{\lambda,D}(y)$;
+taking the product over all $|\lambda|$ cells gives \eqref{eq:transposeF}.
+Applying it at $y=rD$, and noting $r^{\vee}D^{\vee}=(-rD)(1/D)=-r=-rD/D$, gives
+$F_{\lambda',D^{\vee}}(r^{\vee}D^{\vee})=(-1/D)^{|\lambda|}F_{\lambda,D}(rD)$;
+applying it at $y=s$ gives
+$F_{\lambda',D^{\vee}}(-s/D)=(-1/D)^{|\lambda|}F_{\lambda,D}(s)$. By
+\eqref{eq:pivot} the numerator of the dual pivot is $D^{-2|\lambda|}$ times that
+of the original, while its denominator is
+$(D^{\vee})^{|\lambda|}H_{\lambda'}(D^{\vee})=D^{-|\lambda|}H_{\lambda'}(D^{\vee})$.
+Hence
+\begin{equation}
+  \pi^{(r^{\vee},D^{\vee})}_{\lambda'}\!\Bigl(-\frac{s}{D}\Bigr)
+  \;=\;\frac{H_\lambda(D)}{H_{\lambda'}(D^{\vee})}\;\pi^{(r,D)}_{\lambda}(s),
+  \label{eq:hookratio}
+\end{equation}
+and both hook products are positive by \eqref{eq:hook}, so the two pivots have
+the same sign. Note that the dual hook is $H_{\lambda'}(D^{\vee})$, evaluated at
+the dual parameter.
+Conjugation preserves $|\lambda|$ and is an involution on partitions of each
+size, so the correspondence is a bijection of the constraint sets at each cutoff,
+giving \eqref{eq:transposeW}. Finally $-r^{\vee}D^{\vee}=rD\cdot\tfrac1D=r$
+and $4/d^{\vee}=d$, so the map is an involution.
+\end{proof}
+
+Transporting \Cref{thm:stab} through \eqref{eq:transposeW} supplies
+negative-rank loci, which the positive-rank argument does not reach directly: for $r>0$ nonintegral with $\nu\in\Zint_{>0}$,
+\begin{equation}
+  \mathcal{W}_\infty\!\left(-rD,\tfrac4d\right)
+  =\bigl\{-j:0\le j<\lfloor r\rfloor\bigr\}
+  \cup\Bigl[-r-\tfrac1D,\;-\lfloor r\rfloor\Bigr]
+  \cup\Bigl\{-r-\tfrac{\ell}{D}:2\le\ell\le\nu\Bigr\}.
+  \label{eq:negstab}
+\end{equation}
+So a negative-rank cell is settled exactly when its dual is a positive cell of
+integer defect. This is a genuine restriction, and it explains why the naive
+guess --- that the negative side is a reflection of the positive band --- fails. At
+\begin{equation}
+  r=-\tfrac32,\qquad d=1,\qquad s=-\tfrac38,\qquad \lambda=(2,2),
+  \label{eq:negwitness}
+\end{equation}
+one finds $F_{\lambda,D}(rD)<0$ and $F_{\lambda,D}(s)>0$, so the pivot is
+strictly negative at a point a reflected band would have retained. Under
+\Cref{thm:transpose} this cell is dual to $(\tfrac34,4)$, whose defect
+$\tfrac12$ is not an integer; it therefore lies outside \eqref{eq:negstab},
+exactly as the failure requires.
+
+The involution $d\mapsto4/d$ fixes $d=2$, exchanges
+$d=1$ with $d=4$, and carries $d=8$ to the formal step $\tfrac12$. Among the
+multiplicities of simple Euclidean Jordan algebras of rank at least $3$ it
+therefore permutes $\{1,2,4\}$ and moves the exceptional rank-$3$ value $d=8$
+outside the Jordan range altogether: the dual of the Albert cell is formal. The
+transpose duality is thus visible on the geometric axis only for $d\in\{1,2,4\}$.
+
+\subsection{Rank Zero}
+
+The master pivot formula \eqref{eq:pivot} is an algebraic identity in $r$, so it
+survives the passage to $r=0$ even though the order-dependent apparatus of this
+section --- the defect, the floors and ceilings, the band --- does not. Exactly one
+clean statement is available at the wall itself.
+
+\begin{proposition}{Degeneration at rank zero}{rankzero}
+Let $d>0$ and $r=0$. Every nonempty partition $\lambda$ contains the cell
+$(1,1)$, so $F_{\lambda,D}(0)=0$. Hence
+\begin{equation}
+  \pi_\lambda(s)=0\qquad(\lambda\ne\varnothing)
+  \label{eq:vacuum}
+\end{equation}
+for every real $s$. Thus every cutoff Gram form is positive semidefinite for
+every $s$, but its entire nonconstant sector is null; only the empty-partition
+mode survives.
+\end{proposition}
+
+This is the positivity-side image of the shift quotient's value $\Rm_{0,h}(s)=1$ from
+\Cref{thm:shift}: the empty product read two ways, analytically a unit and
+functionally null. It is a statement about $r=0$ alone, and it is consistent with
+\Cref{thm:transpose}, which fixes $r=0$ for every $d$. No neighbourhood formula
+for $r<0$ may be inferred from it, and none is asserted here.
+
+Two questions are left open. A general all-degree positivity locus at negative
+rank is not established: \eqref{eq:negstab} covers exactly the cells dual to
+positive integer defect, and outside that range the balanced point $s=rD$ of
+\eqref{eq:balanced} is the only point guaranteed by the general argument. And at nonintegral defect no
+stabilization theorem is available in either direction. The computed cells do
+appear to stabilize --- $(\tfrac32,6)$ from $N=10$, $(\tfrac32,10)$ from $N=12$,
+$(\tfrac32,3)$ from $N=12$ --- but the mechanism cannot be the one behind
+\Cref{thm:ncut}, since a later-row rank-null ideal requires $\nu+tD\in\Zint$ for
+some $t\ge1$ and none of these cells admits one. Whether stabilization at
+nonintegral defect always occurs, and if so by what mechanism, we leave open.
+
+\subsection{Relation to Geometric Realizability}
+
+\begin{remark}[Positivity does not force integrality]
+\label{rem:pd-psd}
+A full continuous interval of positive-semidefinite parameters survives at every
+degree at fractional rank, by \Cref{thm:chamber}, so positivity alone does not
+force the rank to be an integer. The definiteness must nevertheless be stated carefully. At
+$(\tfrac32,2)$ the open band is positive \emph{definite}, by \Cref{thm:d2}. At
+$(\tfrac32,4)$ it is positive semidefinite but not definite: $\alpha=\tfrac12$
+puts the cell $(3,2)$ in the rank-null ideal, so every $\lambda$ with
+$\lambda_3\ge2$ is identically null --- minimally $(2,2,2)$, active from $N=6$ ---
+and the form is definite only after quotienting that ideal. Either way the
+fractional-rank positivity is compatible with quotient or non-polynomial
+realizations, but does not construct one. It therefore does not conflict with
+\Cref{prop:bernstein}, which obstructs compatible \emph{polynomial}
+Bernstein--Sato realizations rather than positive forms.
+\end{remark}
+
+\begin{remark}[The isolated points are of a new kind]
+\label{rem:isolated}
+In the computed finite-degree loci the points $8$ at $(\tfrac32,8)$, $6$ at
+$(\tfrac32,6)$ and $12$ at $(\tfrac52,8)$ arise as exact Pochhammer zeros: points
+where the critical rectangle pivot vanishes rather than changes sign. At integral
+defect \Cref{thm:stab} proves that they survive at every degree, so there they are
+fractional analogues of the discrete Wallach points, produced by a different
+mechanism from the classical discrete points below the band, which arise from the
+ladder. No corresponding all-degree assertion is made here for $(\tfrac32,6)$,
+whose defect is not integral.
+\end{remark}
+
+\begin{remark}[Scope]
+\label{rem:wallach-scope}
+Every finite-cutoff locus above is indexed by its cutoff. The unindexed
+$\mathcal W_\infty$ is the separately defined all-degree locus, obtained by
+requiring nonnegativity at every cutoff. Finite-cutoff nullities must not be read
+as
+unindexed infinite-dimensional nullities. Positivity of this formal pairing is
+not the existence of a Euclidean Jordan algebra, a symmetric cone, or a
+determinant carrier. Among simple Euclidean Jordan algebras of rank at least $3$, the Peirce
+multiplicities are $d\in\{1,2,4\}$, together with the exceptional value $d=8$
+only at rank $3$. Rank-$2$ spin factors realize every integer multiplicity
+$d\ge1$. Thus the pair $(r,d)=(3,6)$ used here is formal, although $d=6$ does
+occur for genuine rank-$2$ spin factors. The fractional case displayed at $d=6$ is also
+the most fragile one --- it has no protecting ideal and undergoes two-sided
+erosion.
+\end{remark}
+
+\begin{remark}
+\label{rem:d6-contrast}
+The formal step $d=6$ at \emph{integer} rank $3$ is a useful contrast: by
+\Cref{thm:intrank} its positive locus is $\{0\}\cup\{3\}\cup[6,\infty)$ at every
+cutoff $N\ge3$ ---
+exactly the shape of a rank-$3$ Wallach set with $\tfrac{d}{2}=3$, although no
+Euclidean Jordan algebra has $(r,d)=(3,6)$. Integrality of the \emph{rank}, not
+realizability of the pair $(r,d)$, is what the positivity computation tracks.
+\end{remark}
+
+
+\bigskip
+\noindent\textbf{Supplementary material.} The ancillary files contain symbolic
+verification notebooks, reproducibility scripts, and complete finite-cutoff data
+for the computational examples.
+
+\bigskip
+
+\begin{thebibliography}{99}
+
+\bibitem{Barnes} E.~W.~Barnes,
+\emph{On the theory of the multiple gamma function},
+Trans.\ Cambridge Philos.\ Soc.\ \textbf{19} (1904), 374--425.
+
+\bibitem{Bjork} J.-E.~Bj\"ork,
+\emph{Rings of Differential Operators},
+North-Holland Mathematical Library \textbf{21},
+North-Holland, Amsterdam, 1979.
+
+\bibitem{Boas} R.~P.~Boas,
+\emph{Entire Functions},
+Pure and Applied Mathematics \textbf{5}, Academic Press, New York, 1954.
+
+\bibitem{DGR} H.~Ding, K.~I.~Gross, D.~St.~P.~Richards,
+\emph{Ramanujan's master theorem for symmetric cones},
+Pacific J.\ Math.\ \textbf{175} (1996), 447--490.
+
+\bibitem{FK} J.~Faraut, A.~Kor\'anyi,
+\emph{Analysis on Symmetric Cones},
+Oxford Mathematical Monographs, Clarendon Press, Oxford, 1994.
+
+\bibitem{FR} S.~Friedman, S.~Ruijsenaars,
+\emph{Shintani--Barnes zeta and gamma functions},
+Adv.\ Math.\ \textbf{187} (2004), 362--395.
+
+\bibitem{Ruij} S.~N.~M.~Ruijsenaars,
+\emph{On Barnes' multiple zeta and gamma functions},
+Adv.\ Math.\ \textbf{156} (2000), no.~1, 107--132.
+
+\bibitem{Gindikin} S.~G.~Gindikin,
+\emph{Analysis in homogeneous domains},
+Russian Math.\ Surveys \textbf{19} (1964), 1--89.
+
+\bibitem{Kimura} T.~Kimura,
+\emph{Introduction to Prehomogeneous Vector Spaces},
+Translations of Mathematical Monographs \textbf{215},
+American Mathematical Society, Providence, 2003.
+
+\bibitem{LM} J.~M.~Landsberg, L.~Manivel,
+\emph{The sextonions and $E_{7\frac12}$},
+Adv.\ Math.\ \textbf{201} (2006), no.~1, 143--179.
+
+\bibitem{Macdonald} I.~G.~Macdonald,
+\emph{Symmetric Functions and Hall Polynomials}, 2nd ed.,
+Oxford Mathematical Monographs, Clarendon Press, Oxford, 1995; Ch.~VI, \S10.
+
+\bibitem{PerezMarco} R.~P\'erez-Marco,
+\emph{On the definition of higher Gamma functions},
+Constr.\ Approx.\ \textbf{61} (2025), 413--443.
+
+\bibitem{Stanley} R.~P.~Stanley,
+\emph{Some combinatorial properties of Jack symmetric functions},
+Adv.\ Math.\ \textbf{77} (1989), 76--115.
+
+\bibitem{TW} F.~Tizzano, J.~Winding,
+\emph{Multiple sine, multiple elliptic gamma functions and rational cones},
+preprint, arXiv:1502.05996.
+
+\bibitem{Westbury} B.~W.~Westbury,
+\emph{Sextonions and the magic square},
+J.\ London Math.\ Soc.\ (2) \textbf{73} (2006), no.~2, 455--474.
+
+\bibitem{Winding} J.~Winding,
+\emph{Multiple elliptic gamma functions associated to cones},
+Adv.\ Math.\ \textbf{325} (2018), 56--86; preprint arXiv:1609.02384.
+
+\end{thebibliography}
+
+\end{document}
