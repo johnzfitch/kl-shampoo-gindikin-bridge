@@ -1,62 +1,36 @@
-# kl-shampoo-gindikin-bridge
+# Reading the Residual
 
-Two papers and the numerics behind them, connecting the geometry of symmetric
-cones to the arithmetic that Kronecker-factored second-order optimizers actually
-perform in low precision.
+*An exact error certificate, a parity ceiling, and a hidden gauge in Kronecker-factored optimizers*
 
-The bridge is narrow and concrete. Shampoo, SOAP, K-FAC, KL-Shampoo and Online KL
-Shampoo all end in the same operation — apply $S^{-1/2}$ to something,
-approximately, in FP16. That operation lives on the cone of positive definite
-matrices, and the cone's natural metric turns out to hand you an exact,
-computable receipt for the error your kernel just made.
+John Zachary Fitch (zack@internetuniverse.org) · ORCID [0009-0007-7953-1531](https://orcid.org/0009-0007-7953-1531)
 
----
+<!-- doi -->
 
-## The claims
+The paper is [`paper/reading-the-residual.pdf`](paper/reading-the-residual.pdf), 20 pages. It was first put here in July 2026 and revised in December 2026. This repository also has its LaTeX source, the scripts and their stored output, and the working material that it came from.
 
-**An exact error certificate.** For any $S, W \in \mathrm{Sym}_{++}(d)$, $W$ is
-the *exact* inverse square root of $W^{-2}$, so in the Thompson metric
-$d(A,B) = \lVert \log(A^{-1/2} B A^{-1/2}) \rVert_{\mathrm{op}}$:
+## Abstract
 
-```
-backward error   d(S, W^-2)      =   ||log(W S W)||_op       identity, always
-forward  error   d(W, S^-1/2)    <=  1/2 ||log(W S W)||_op   always
-```
+Shampoo, SOAP, K-FAC, KL-Shampoo and Online KL Shampoo are second-order optimizers for neural networks. The last step of such a method is often to apply the inverse square root S<sup>−1/2</sup> of a positive definite matrix S to something, approximately and in low precision. This note makes three claims that an ML researcher can act on without any background in symmetric cones (the positive definite matrices form one), and then says where the geometry of these cones enters.
 
-No condition number, no dimension factor, no algorithm. This is a receipt, not a
-warranty: an a posteriori certificate, not a backward-stability theorem.
+First, every such computation already carries an exact certificate of its own error, and we know of no implementation that reads it. Let W be the matrix that your kernel, the routine that computes the root, returned. Then W is the <em>exact</em> inverse square root of W<sup>−2</sup>, and the distance from S to W<sup>−2</sup>, in the Thompson metric, which measures relative error, is exactly ‖log(WSW)‖<sub>op</sub>. This is an equality, with no condition number and no dimension factor in it. The error of W itself is at most half of this. The factor ½ comes from the square root function, so it holds for every algorithm.
 
-**What the receipt says.** Coupled Newton–Schulz computes the certificate
-internally and discards it. Reading it on Tilde Research's shipped FP16 kernel
-costs about 7% (2 GEMMs against 27) and reports a returned preconditioner
-100–2000× less accurate than the polynomial schedule's own arithmetic floor.
-Rounding dominates by two to three orders of magnitude — so a proposed +11%-cost
-fix that removes the algorithmic floor entirely changes the shipped kernel's
-error by a factor of 1.00.
+Second, we read this certificate on the FP16 kernel that Tilde Research ships, which costs two extra matrix multiplies. Even in exact arithmetic the kernel’s polynomial schedule leaves a small error, its floor. At condition numbers up to 10<sup>4</sup> the preconditioner that the kernel returns is about 100 to 2000 times less accurate than this floor, and at 10<sup>6</sup> it is worse. So rounding dominates by at least two orders of magnitude. One consequence is immediate. A proposed fix, at +11% cost, removes the floor. In a plain FP16 iteration with the same schedule it changes the error by a factor of 1.00 at condition numbers 10<sup>2</sup> and 10<sup>4</sup>, that is, by less than one percent.
 
-**A parity ceiling.** The Kronecker ansatz is blind to a linear subspace holding
-asymptotically half of the gradient covariance's dimensions. Not approximation
-error a better fit could reduce — an orthogonal complement. Exactly zero for
-vector-shaped parameters; it fills up when a layer's input and output error are
-statistically dependent in more than one direction.
+Third, all of these methods model the covariance of the gradient by a Kronecker product. This model is blind to a linear subspace that contains asymptotically half of the covariance’s dimensions. A better fit cannot reduce the error that this causes, because the subspace is orthogonal to everything that the model can represent. The subspace is exactly zero for vector-shaped parameters. For two or more i.i.d. tokens the covariance has a part in it precisely when the cross-moment 𝔼[uv<sup>⊤</sup>] of a layer’s two gradient factors has rank at least two.
 
-**A correction.** An earlier claim that $\beta_2$ has a hard lower bound from
-Wishart positivity is wrong. What replaces it is sharper: the EMA's exact law is
-a $q$-Pochhammer determinant with $q = \beta_2$, and the universal "effective
-sample size" substitution misses the $k$th cumulant by a factor tending to
-$2^{k-1}/k$.
+We also correct a claim we made earlier: that the forgetting rate β<sub>2</sub> of the exponential moving average has a hard lower bound, which we had derived from the positivity of a Wishart distribution. It has no such bound. For standard Gaussian data the moment generating function of the average is exactly a power of a q-Pochhammer determinant with q = β<sub>2</sub>. The “effective sample size” substitution, which is universally used to reason about the average, misses the kth cumulant by a factor that tends to 2<sup>k−1</sup>/k as β<sub>2</sub> → 1.
 
----
-
-## Layout
+## Files
 
 | Path | What it is |
-| --- | --- |
-| `paper/` | **Reading the Residual** — the optimizer-facing paper. `reading-the-residual.tex`, the built PDF, `paper_figures.py`, and `build-paper.sh`. |
-| `gindikin-rank/` | **The Barnes–Gindikin Symbol: Rank Continuation and Fractional Wallach Loci** — the symmetric-cone paper the results lean on. Self-contained, with its own `BUILD.md`. |
-| `experiments/` | The numerics. `t*.py` establish results, `r*.py` are the repair passes that corrected them. Tables in `experiments/tables/`. |
-| `notes/` | Working material: the short pitch, the bridge write-up, two model reviews, and the full conversation log the work came out of. |
-| `vendor/` | Third-party code, frozen for reproducibility. See `vendor/README.md`. |
+|---|---|
+| `paper/` | the paper and its LaTeX source, the figures and the script that draws them, and `float64_checks.py` |
+| `experiments/` | the numerics: `t*.py` came first, `r*.py` are the later passes that corrected them. Their output is in `experiments/tables/` |
+| `gindikin-rank/` | the symmetric-cone paper that the results lean on, as it was in July 2026. Its current version is in the repository [`gindikin-rank`](https://github.com/johnzfitch/gindikin-rank), DOI [10.5281/zenodo.21713316](https://doi.org/10.5281/zenodo.21713316) |
+| `notes/` | working material: the short pitch, the bridge write-up, two reviews of an early draft by language models, and the log of the conversation the work came out of. The notes are kept as they were written; where they and the paper disagree, the paper is right |
+| `vendor/` | Online KL Shampoo by Tilde Research, frozen so that the scripts run against the code they were measured on. See [`vendor/README.md`](vendor/README.md) |
+
+The archive on Zenodo has everything except `vendor/`, `notes/` and `gindikin-rank/`. `vendor/` belongs to its authors, and the other two are not part of this paper.
 
 ### `experiments/`
 
@@ -80,16 +54,6 @@ them — where the two disagree, `r*` is current.
 | `r4_ema_law.py` | The exact EMA law, the effective-sample-size surrogate, and where rank continuation binds |
 | `r5_gauge_burg.py` | The gauge, and the cone geometry that explains it |
 
-### `notes/`
-
-- `toss.md` — the short version, written to be handed to someone.
-- `okls-bridge.md` — the longer bridge between the cone theory and OKLS.
-- `gpt-review.md`, `fable-review.md` — independent model reviews of the draft.
-- `conversation-log.md` — the full exported session the work developed in.
-  Unedited, long, and by far the least polished thing here.
-
----
-
 ## Running things
 
 **Experiments.** Python with `numpy` and `scipy`. `r1`, `r1b` and the figures
@@ -112,13 +76,18 @@ then:
 
 The script generates `paper/figs/*.pdf` first if they are missing. For
 `gindikin-rank/`, see `gindikin-rank/BUILD.md`. Both built PDFs are committed, so
-you do not need the kit to read either paper.
+you do not need the kit to read either paper. `python paper/float64_checks.py` (numpy and
+scipy, about a minute) computes the numbers of the paper that are not in
+`experiments/tables/REPAIR_TABLES.txt`.
 
----
+## Lean proofs
 
-## Author
+Results of this paper are proved in Lean 4 with Mathlib, in [`lean/ReadingTheResidual`](https://github.com/johnzfitch/lean-proofs/tree/main/lean/ReadingTheResidual) of the repository [`lean-proofs`](https://github.com/johnzfitch/lean-proofs). The `README.md` there says which statements are proved, where the formal statement differs from the paper, and what is not formalized.
 
-John Zachary Fitch.
+## Use of AI
 
-Third-party contents of `vendor/` remain the property of their authors; see
-`vendor/README.md`.
+The paper says in its text what language models did in this work.
+
+## License
+
+The paper, its figures and the stored outputs are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); my code is under the MIT License. `vendor/` is third-party code and remains the property of its authors. See [`LICENSE`](LICENSE).

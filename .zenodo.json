@@ -1,0 +1,33 @@
+{
+  "title": "Reading the Residual: An exact error certificate, a parity ceiling, and a hidden gauge in Kronecker-factored optimizers",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "description": "<p>Shampoo, SOAP, K-FAC, KL-Shampoo and Online KL Shampoo are second-order optimizers for neural networks. The last step of such a method is often to apply the inverse square root S<sup>−1/2</sup> of a positive definite matrix S to something, approximately and in low precision. This note makes three claims that an ML researcher can act on without any background in symmetric cones (the positive definite matrices form one), and then says where the geometry of these cones enters.</p><p>First, every such computation already carries an exact certificate of its own error, and we know of no implementation that reads it. Let W be the matrix that your kernel, the routine that computes the root, returned. Then W is the <em>exact</em> inverse square root of W<sup>−2</sup>, and the distance from S to W<sup>−2</sup>, in the Thompson metric, which measures relative error, is exactly ‖log(WSW)‖<sub>op</sub>. This is an equality, with no condition number and no dimension factor in it. The error of W itself is at most half of this. The factor ½ comes from the square root function, so it holds for every algorithm.</p><p>Second, we read this certificate on the FP16 kernel that Tilde Research ships, which costs two extra matrix multiplies. Even in exact arithmetic the kernel’s polynomial schedule leaves a small error, its floor. At condition numbers up to 10<sup>4</sup> the preconditioner that the kernel returns is about 100 to 2000 times less accurate than this floor, and at 10<sup>6</sup> it is worse. So rounding dominates by at least two orders of magnitude. One consequence is immediate. A proposed fix, at +11% cost, removes the floor. In a plain FP16 iteration with the same schedule it changes the error by a factor of 1.00 at condition numbers 10<sup>2</sup> and 10<sup>4</sup>, that is, by less than one percent.</p><p>Third, all of these methods model the covariance of the gradient by a Kronecker product. This model is blind to a linear subspace that contains asymptotically half of the covariance’s dimensions. A better fit cannot reduce the error that this causes, because the subspace is orthogonal to everything that the model can represent. The subspace is exactly zero for vector-shaped parameters. For two or more i.i.d. tokens the covariance has a part in it precisely when the cross-moment 𝔼[uv<sup>⊤</sup>] of a layer’s two gradient factors has rank at least two.</p><p>We also correct a claim we made earlier: that the forgetting rate β<sub>2</sub> of the exponential moving average has a hard lower bound, which we had derived from the positivity of a Wishart distribution. It has no such bound. For standard Gaussian data the moment generating function of the average is exactly a power of a q-Pochhammer determinant with q = β<sub>2</sub>. The “effective sample size” substitution, which is universally used to reason about the average, misses the kth cumulant by a factor that tends to 2<sup>k−1</sup>/k as β<sub>2</sub> → 1.</p><p>This record has the paper (PDF and LaTeX source) with its scripts and stored outputs. Lean 4 proofs of results of the paper are in the repository <a href=\"https://github.com/johnzfitch/lean-proofs\">lean-proofs</a>. The paper is licensed CC BY 4.0; the code is MIT-licensed, as stated in the LICENSE file.</p>",
+  "creators": [
+    {
+      "name": "Fitch, John Zachary",
+      "affiliation": "Independent Researcher",
+      "orcid": "0009-0007-7953-1531"
+    }
+  ],
+  "version": "v1.0.0",
+  "publication_date": "2026-12-29",
+  "license": "cc-by-4.0",
+  "access_right": "open",
+  "keywords": [
+    "Shampoo",
+    "second-order optimization",
+    "inverse square root",
+    "Thompson metric",
+    "Kronecker factorization",
+    "FP16"
+  ],
+  "language": "eng",
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/johnzfitch/lean-proofs",
+      "relation": "isSupplementedBy",
+      "resource_type": "software"
+    }
+  ]
+}

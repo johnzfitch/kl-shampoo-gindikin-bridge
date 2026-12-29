@@ -5,3 +5,8 @@
 *.otf   binary
 *.ttf   binary
 *.zip   binary
+
+# Not in the archive of a release: third-party code, working notes, and a paper with a repository of its own.
+/vendor export-ignore
+/notes export-ignore
+/gindikin-rank export-ignore
