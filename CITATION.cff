@@ -10,6 +10,7 @@ authors:
     orcid: "https://orcid.org/0009-0007-7953-1531"
 version: 1.0.0
 date-released: 2026-12-29
+doi: 10.5281/zenodo.25745567
 repository-code: "https://github.com/johnzfitch/kl-shampoo-gindikin-bridge"
 license:
   - CC-BY-4.0
@@ -23,6 +24,7 @@ keywords:
   - "FP16"
 preferred-citation:
   type: article
+  doi: 10.5281/zenodo.25745567
   title: "Reading the Residual: An exact error certificate, a parity ceiling, and a hidden gauge in Kronecker-factored optimizers"
   authors:
     - family-names: Fitch
